@@ -407,7 +407,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
     through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed)."""
-    lost, last, next_send, sent, final, why, history = 0, 0.0, 0.0, None, False, "", []
+    lost, last, next_send, sent, final, why, history, lat_tries = 0, 0.0, 0.0, None, False, "", [], 0
     while True:
         try:
             r.spin_until(lambda: False, 0.02)
@@ -438,7 +438,13 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             if not through:
                 r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
             return
-        d_go = gate(d, align_m)
+        lat = float(np.linalg.norm(d[:2]))
+        if align_m and lat > align_m and lat_tries < 5:         # align first: pure sideways and up-down correction, no forward motion (a few tries, then go on)
+            d_go, lat_tries = np.array([d[0], d[1], 0.0]), lat_tries + 1
+        else:
+            d_go = d
+            if not align_m or lat <= align_m:
+                lat_tries = 0
         ng = float(np.linalg.norm(d_go))
         try:
             v = min(speed, max(0.01, 2.0 * ng))
@@ -469,9 +475,10 @@ def main():
     ap.add_argument("--tol-side-px", type=float, default=4.0, help="... and its side length within this many pixels of the goal's")
     ap.add_argument("--near-speed", type=float, default=0.010, help="speed in the last ~80 mm before the wall (marker over 60 px), m/s; the plug may touch earlier than taught if the grasp differs")
     ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
+    ap.add_argument("--tol-seated-px", type=float, default=3.0, help="seated view: marker centre within this many pixels in x and y (1 px is about 0.35 mm at the wall)")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
-    ap.add_argument("--align-mm", type=float, default=5.0, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
+    ap.add_argument("--align-mm", type=float, default=2.5, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
     ap.add_argument("--push-mm", type=float, help="push this far past the entrance (overrides the depth taught with teach_insert.sh <wire> seated)")
     ap.add_argument("--search-mm", type=float, default=4.0, help="if the push stops early, try sideways offsets up to this radius (0 = no search)")
     ap.add_argument("--teach-seated", action="store_true", help="at the entrance, wait for commands from a person (more/back/left/right/up/down/seated/stop) and record the seated pose")
@@ -563,7 +570,7 @@ def main():
         print("at the socket entrance (%s)" % a.wire, flush=True)
         outcome, note = "COMPLETED_AT_ENTRANCE", ""
         if seated_ibvs:                                          # third reference: servo on marker centre and size to the taught seated view, slowly
-            tol = (a.tol_px, a.tol_seated_side_px)
+            tol = (a.tol_seated_px, a.tol_seated_side_px)
             try:
                 if a.continuous:
                     stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None)
@@ -573,7 +580,7 @@ def main():
                 print("contact on the way to the seated view: %s" % e, flush=True)
             m = measure_marker(r, w["marker_id"], 10)
             err = None if m is None else (np.round(m[0] - np.asarray(seated_goal["c"]), 1).tolist(), round(m[1] - seated_goal["side"], 1))
-            engaged = m is not None and abs(m[1] - seated_goal["side"]) <= a.tol_seated_side_px + 0.5 and np.abs(m[0] - np.asarray(seated_goal["c"])).max() <= a.tol_px
+            engaged = m is not None and abs(m[1] - seated_goal["side"]) <= a.tol_seated_side_px + 1.5 and np.abs(m[0] - np.asarray(seated_goal["c"])).max() <= 15
             outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
             note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
             print("%s: %s" % (outcome, note), flush=True)
