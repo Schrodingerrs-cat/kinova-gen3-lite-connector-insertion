@@ -162,17 +162,21 @@ def send_smooth(r, pts, L, v, rest):
     dq0 = np.array([f.deriv()(0.0) for f in fit])
     sd0 = max(0.0, float(r.qd @ dq0 / max(dq0 @ dq0, 1e-12)))               # measured speed along the path, in path-fractions per second
     sdT = 0.0 if rest else v / max(Lr, 1e-9)
-    T = max(0.6, 1.875 * Lr / v) if rest else max(0.3, 2 * Lr / (sd0 * Lr + v))
-    for _ in range(8):
+    T0 = max(0.6, 1.875 * Lr / v) if rest else max(0.3, 2 * Lr / (sd0 * Lr + v))
+    best = None
+    for T in sorted(np.geomspace(0.3, 30.0, 80), key=lambda x: abs(np.log(x / T0))):      # shortest change from the nominal time that gives a monotone time law without overshoot
         M = np.array([[T**3, T**4, T**5], [3 * T**2, 4 * T**3, 5 * T**4], [6 * T, 12 * T**2, 20 * T**3]])
         c3, c4, c5 = np.linalg.solve(M, [1 - sd0 * T, sdT - sd0, 0.0])
         t = np.linspace(0.0, T, max(4, int(T * 15) + 1))
         s = sd0 * t + c3 * t**3 + c4 * t**4 + c5 * t**5
         sd = sd0 + 3 * c3 * t**2 + 4 * c4 * t**3 + 5 * c5 * t**4
         sdd = 6 * c3 * t + 12 * c4 * t**2 + 20 * c5 * t**3
-        if sd.min() >= -1e-9 and s.max() <= 1.02:
+        bad = max(0.0, -sd.min()) + max(0.0, s.max() - 1.02)
+        if best is None or bad < best[0]:
+            best = (bad, T, t, s, sd, sdd)
+        if bad <= 1e-9:
             break
-        T *= 1.3                                                             # time law went backwards or overshot: slower
+    _, T, t, s, sd, sdd = best
     s = np.clip(s, 0.0, 1.0)
     traj = JointTrajectory(); traj.joint_names = JOINTS
     for ti, si, sdi, sddi in zip(t, s, sd, sdd):
