@@ -67,9 +67,9 @@ Taught goals in `config/insertion_refs.yaml` (marker pixels in the 848 x 480 ima
 | --- | --- | --- | --- |
 | aux (11) | (457, 252) 103 px, nudge +20 px down | 104.0 px at (478.8, 269.8), 5.0 mm past the entrance | 467 |
 | usb (12) | (474, 292) 98 px, taught | 102.3 px at (458.8, 272.5), 5.5 mm past the entrance | 471.9 |
-| power (10) | (452.8, 253) 95.3 px, taught with a wide-body grasp | not taught yet (next run) | 465.3 |
+| power (10) | (452.8, 253) 95.3 px, taught with a wide-body grasp | 98.3 px at (456.0, 267.2), taught 2026-12-01 (21.7 mm of travel from the teaching stop 10 mm before the entrance goal; marker size is coarse where the board yields) | 465.3 |
 
-What works on the real arm: home, post-grasp, pre-insertion, sideways alignment first, continuous approach, arrival at the entrance within a few mm for aux and usb (repeatedly), recording of every run. What is untested: the push-in stage after the entrance (taught depth, search, release, back-off) and power.
+What works on the real arm: home, post-grasp, pre-insertion, sideways alignment first, continuous approach, arrival at the entrance within a few mm for aux and usb (repeatedly), recording of every run. What is untested: the push-in stage after the entrance (taught depth, search, release, back-off) for all three wires.
 
 Learned today:
 - Done is a pixel tolerance (marker centre within 9 px, size within 4 px), not 2 mm: chasing the last mm made the arm rub the plate.
