@@ -471,7 +471,7 @@ def main():
     ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
-    ap.add_argument("--align-mm", type=float, default=15.0, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
+    ap.add_argument("--align-mm", type=float, default=5.0, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
     ap.add_argument("--push-mm", type=float, help="push this far past the entrance (overrides the depth taught with teach_insert.sh <wire> seated)")
     ap.add_argument("--search-mm", type=float, default=4.0, help="if the push stops early, try sideways offsets up to this radius (0 = no search)")
     ap.add_argument("--teach-seated", action="store_true", help="at the entrance, wait for commands from a person (more/back/left/right/up/down/seated/stop) and record the seated pose")
