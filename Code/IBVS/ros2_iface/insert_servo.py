@@ -464,6 +464,7 @@ def main():
     ap.add_argument("--push-mm", type=float, help="push this far past the entrance (overrides the depth taught with teach_insert.sh <wire> seated)")
     ap.add_argument("--search-mm", type=float, default=4.0, help="if the push stops early, try sideways offsets up to this radius (0 = no search)")
     ap.add_argument("--teach-seated", action="store_true", help="at the entrance, wait for commands from a person (more/back/left/right/up/down/seated/stop) and record the seated pose")
+    ap.add_argument("--teach-standoff-mm", type=float, default=10.0, help="with --teach-seated: stop this far before the entrance goal (the plug may stick out further than when the goal was taught), then go in on commands")
     ap.add_argument("--command-file", type=pathlib.Path, default=pathlib.Path("/tmp/insert_command"), help="where --teach-seated reads its commands")
     ap.add_argument("--back-out-only", action="store_true", help="only back straight out by --back-off-m from where the arm is (after a run that ended at the wall)")
     ap.add_argument("--no-release", action="store_true", help="after a successful push keep holding the plug (the back-off would pull it out again)")
@@ -506,6 +507,10 @@ def main():
         else:
             print("WARNING: fingertips not found (%d of 15 frames): insertion goal not adjusted for the plug position" % len(xs), flush=True)
     ins = dict(c=np.add(w["insert"]["c"], w["nudge_px"]) + np.array([plug_shift, 0.0]), side=w["insert"]["side"])
+    if a.teach_seated and a.teach_standoff_mm > 0:         # teaching: do not drive to the old entrance goal, stop short and let the person steer in
+        fL = (r._info.k[0] + r._info.k[4]) / 2 * L
+        ins["side"] = fL / (fL / ins["side"] + a.teach_standoff_mm / 1e3)
+        print("teaching: approach stops %.0f mm before the entrance goal (marker %.1f px, goal %.1f px), then your commands take over" % (a.teach_standoff_mm, ins["side"], w["insert"]["side"]), flush=True)
     global REC
     folder = a.out or ROOT.parents[1] / "Media" / "IBVS" / ("run_%s_insert_%s" % (datetime.datetime.now().strftime("%Y%m%d_%H%M%S"), a.wire))
     REC = Recorder(folder, dict(
