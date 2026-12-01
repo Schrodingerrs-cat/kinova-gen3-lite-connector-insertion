@@ -584,7 +584,7 @@ def main():
             outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
             note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
             print("%s: %s" % (outcome, note), flush=True)
-            if engaged and not a.no_release:
+            if not a.no_release:                                 # always let go before backing off: backing off while gripping pulls the plug out again
                 print("opening the gripper", flush=True)
                 r.gripper(0.0); time.sleep(0.8)
             if a.back_off_m > 0:
@@ -621,7 +621,7 @@ def main():
             outcome = "ADVANCED_TO_DEPTH" if engaged else "NOT_ENGAGED"
             note = "advanced %.1f mm, taught depth %.1f mm (no seating sensor: this is not a verified insertion)" % (advance * 1e3, push)
             print("%s: %s" % (outcome, note), flush=True)
-            if engaged and not a.no_release:
+            if not a.no_release:
                 print("opening the gripper", flush=True)
                 r.gripper(0.0); time.sleep(0.8)
         if a.back_off_m > 0:
