@@ -487,6 +487,10 @@ def main():
     if not r.wait_ready(15) or not r.ik_srv.wait_for_service(10) or not r.cart_srv.wait_for_service(10):
         sys.exit("arm / MoveIt not ready")
     watch_camera(r)
+    try:                                                    # fail at once, with the reason, if the camera is not delivering
+        grab_color(r, timeout=6.0)
+    except RuntimeError as e:
+        sys.exit("CAMERA NOT DELIVERING: %s. The camera stalled or was lost (check Code/Grasp/logs/camera.log, replug the D405, restart run_ros.sh)." % e)
     r.qd = np.zeros(6)                                      # joint speeds, for a jerk-free splice between trajectories
 
     def joint_speeds(m):
