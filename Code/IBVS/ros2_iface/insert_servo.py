@@ -398,10 +398,11 @@ def check_wall(r, T_EC, history, K, side, L, window=1.5):
         raise Blocked("wall giving way: the tool advanced %.1f mm but the marker only got %.1f mm closer (plug pushing the board or sliding on it)" % (advance * 1e3, (z0 - history[-1][2]) * 1e3))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
-    one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal."""
+    one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
+    through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed)."""
     lost, last, next_send, sent, final, why, history = 0, 0.0, 0.0, None, False, "", []
     while True:
         try:
@@ -419,7 +420,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         lost = 0
         d, side = offset(c, K, goal, L)
         n = float(np.linalg.norm(d))
-        if name == "insertion":
+        if name in ("insertion", "seated"):
             check_wall(r, T_EC, history, K, side, L)
         if time.time() - last > 0.5:
             print("%s: marker %.0f px, still %.1f mm to go, camera-frame offset (mm) %s, tool height %.0f mm" % (name, side, n * 1e3, np.round(d * 1e3, 1), r.tool_matrix()[2, 3] * 1e3), flush=True); last = time.time()
@@ -428,16 +429,17 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             continue
         if sent is not None:
             check_moved(r, sent, 0.5 if final else 0.3)                # was the last command followed?
-        if arrived(c, side, goal, tol):
+        if arrived(c, side, goal, tol) or (through and n <= final_m):
             record(r, name, color, c, goal, d, side)
-            r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
+            if not through:
+                r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
             return
         d_go = gate(d, align_m)
         ng = float(np.linalg.norm(d_go))
         try:
             v = min(speed, max(0.01, 2.0 * ng))
-            h = min(v * horizon, ng - final_m)
-            final = n <= final_m or h < 0.01                            # a cruise piece under 1 cm would not move the arm
+            h = min(v * horizon, ng - (0.0 if through else final_m))
+            final = (n <= final_m or h < 0.01) and not through          # a cruise piece under 1 cm would not move the arm
             if final:
                 sent = go(r, T_EC, hold_R, d_go, speed, rest=True)
                 record(r, name, color, c, goal, d, side, sent["cmd"])
@@ -459,6 +461,8 @@ def main():
     ap.add_argument("--step-m", type=float, default=0.04, help="re-observe the marker after at most this much travel")
     ap.add_argument("--tol-px", type=float, default=9.0, help="done when the marker centre is within this many pixels of the goal, in x and in y")
     ap.add_argument("--tol-side-px", type=float, default=4.0, help="... and its side length within this many pixels of the goal's")
+    ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
+    ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
     ap.add_argument("--align-mm", type=float, default=15.0, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
     ap.add_argument("--push-mm", type=float, help="push this far past the entrance (overrides the depth taught with teach_insert.sh <wire> seated)")
@@ -521,15 +525,23 @@ def main():
         start_joints_deg=np.degrees(r.q).round(2).tolist(), held_tool_rotation=hold_R.round(4).tolist(), git=git_state(ROOT),
         insertion_refs_file=(ROOT / "config" / "insertion_refs.yaml").read_text()))
     print("recording to", folder, flush=True)
+    seated_ibvs = "seated" in w and not a.teach_seated and a.push_mm is None       # taught seated reference: servo to it, no blind push
+    seated_goal = None
+    if seated_ibvs:
+        seated_goal = dict(c=np.add(w["seated"]["c"], [plug_shift, 0.0]), side=w["seated"]["side"])
+        print("references: pre-insertion %s -> entrance %s -> seated %s (marker centre px, side px)" % (
+            (w["pre"]["c"], w["pre"]["side"]), (np.round(ins["c"], 1).tolist(), round(float(ins["side"]), 1)), (np.round(seated_goal["c"], 1).tolist(), seated_goal["side"])), flush=True)
     try:
-        for name, goal in (("pre-insertion", w["pre"]), ("insertion", ins)):
+        stages = [("pre-insertion", w["pre"], False), ("insertion", ins, seated_ibvs)]
+        for name, goal, through in stages:
             align = a.align_mm / 1e3 if name == "insertion" and a.align_mm > 0 else None      # align sideways first, then go toward the wall
             reached_insertion[0] = reached_insertion[0] or name == "insertion"
+            tol = (a.tol_px, a.tol_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, (a.tol_px, a.tol_side_px), name, align)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through)
                 else:
-                    stage(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, a.step_m, (a.tol_px, a.tol_side_px), name, align)
+                    stage(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, a.step_m, tol, name, align)
             except Blocked as e:
                 if name == "insertion" and REC.last_to_go is not None and REC.last_to_go <= 15:      # stopped by contact within 15 mm of the goal: the plug is at the socket
                     print("contact at the socket entrance (%.1f mm from the goal): %s" % (REC.last_to_go, e), flush=True)
@@ -539,6 +551,28 @@ def main():
                 time.sleep(a.pause)
         print("at the socket entrance (%s)" % a.wire, flush=True)
         outcome, note = "COMPLETED_AT_ENTRANCE", ""
+        if seated_ibvs:                                          # third reference: servo on marker centre and size to the taught seated view, slowly
+            tol = (a.tol_px, a.tol_seated_side_px)
+            try:
+                if a.continuous:
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None)
+                else:
+                    stage(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, 0.004, tol, "seated", None)
+            except Blocked as e:
+                print("contact on the way to the seated view: %s" % e, flush=True)
+            m = measure_marker(r, w["marker_id"], 10)
+            err = None if m is None else (np.round(m[0] - np.asarray(seated_goal["c"]), 1).tolist(), round(m[1] - seated_goal["side"], 1))
+            engaged = m is not None and abs(m[1] - seated_goal["side"]) <= a.tol_seated_side_px + 0.5 and np.abs(m[0] - np.asarray(seated_goal["c"])).max() <= a.tol_px
+            outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
+            note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
+            print("%s: %s" % (outcome, note), flush=True)
+            if engaged and not a.no_release:
+                print("opening the gripper", flush=True)
+                r.gripper(0.0); time.sleep(0.8)
+            if a.back_off_m > 0:
+                back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
+            REC.close(outcome, note)
+            return
         if a.teach_seated:
             outcome = interactive_seated(r, T_EC, hold_R, a.wire, w, a.command_file, REC.dir)
             if outcome == "TAUGHT_SEATED":

@@ -83,6 +83,10 @@ Learned today:
 
 Next: teach power seated (small steps), then run `run_insert.sh <wire> --speed 0.03` for aux and usb with the taught depth (it pushes, opens the gripper and backs off), then power.
 
+## Three image references, IBVS all the way (2026-12-01)
+
+Each wire has three taught marker views in `config/insertion_refs.yaml`: **pre-insertion**, **entrance** and **seated** (centre px and side px). `run_insert.sh <wire>` servos to them in order, all on the marker image: pre-insertion (1 s stop), then the entrance as a waypoint (no stop, the arm keeps its speed), then the seated view (centre and size) at 5 mm/s (`--seated-speed`), done when the marker centre is within 9 px and its side within 1 px (`--tol-seated-side-px`) of the taught seated view. It then opens the gripper if the seated view was reached, and backs off 15 cm. There is no blind push in this path. The old stepped push with sideways search only runs with `--push-mm` or for a wire without a taught seated view. The seated view is shifted sideways by the same plug-position correction as the entrance. Outcome in `metrics.json`: `REACHED_SEATED_VIEW` or `NOT_AT_SEATED_VIEW` (marker minus reference is in the note); no seating sensor, so never a verified insertion. The wall stops (arm does not follow, marker does not get closer) still apply in the entrance and seated stages.
+
 ## Code overview
 
 | File or folder | Purpose |
