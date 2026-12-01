@@ -552,6 +552,9 @@ def main():
             here = measure_marker(r, w["marker_id"], 10)         # the entrance pose differs by a few mm between runs: depth is measured from where the arm is now
             push = 1e3 * f * L * (1.0 / (here[1] if here else w["insert"]["side"]) - 1.0 / target_side)
             print("taught seated size for %s: marker %.1f px; now %s px, so %.1f mm to go" % (a.wire, target_side, "-" if not here else "%.1f" % here[1], push), flush=True)
+        elif "seated_mm" in w:                                  # taught depth in mm (marker size is unreliable where the board yields)
+            push = float(w["seated_mm"])
+            print("taught insertion depth for %s: %.1f mm past the entrance (stops earlier if the arm stops following)" % (a.wire, push), flush=True)
         else:
             push = None
             print("no insertion depth: teach it with  bash Code/IBVS/teach_insert.sh %s seated  (plug fully inserted by hand), or pass --push-mm" % a.wire, flush=True)
