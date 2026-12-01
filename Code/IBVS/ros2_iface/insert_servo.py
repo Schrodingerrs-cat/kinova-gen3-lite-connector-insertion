@@ -18,6 +18,7 @@ from sensor_msgs.msg import CameraInfo, Image, JointState  # noqa: E402
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint  # noqa: E402
 from run_record import Recorder, git_state  # noqa: E402
 from ibvs.plug import finger_pair_x  # noqa: E402
+from ibvs.tip import plug_tip, shift_goal  # noqa: E402
 from refs_file import save_wire  # noqa: E402
 
 REC = None                                              # run recorder, set in main
@@ -48,8 +49,9 @@ else:                                                   # OpenCV < 4.7
 
 def watch_camera(r):
     """Colour image and its intrinsics straight from the colour topics: the servo needs no depth (aligned depth only flows while raw depth is subscribed)."""
-    r._color = r._info = None
+    r._color = r._info = r._depth = None
     r.create_subscription(Image, "/camera/camera/color/image_raw", lambda m: setattr(r, "_color", m), qos_profile_sensor_data)
+    r.create_subscription(Image, "/camera/camera/aligned_depth_to_color/image_raw", lambda m: setattr(r, "_depth", m), qos_profile_sensor_data)
     r.create_subscription(CameraInfo, "/camera/camera/color/camera_info", lambda m: setattr(r, "_info", m), qos_profile_sensor_data)
 
 
@@ -61,6 +63,23 @@ def grab_color(r, timeout=2.0):
     m = r._color
     img = np.frombuffer(m.data, np.uint8).reshape(m.height, m.step)[:, :m.width * 3].reshape(m.height, m.width, 3)
     return np.ascontiguousarray(img[:, :, ::-1] if m.encoding == "rgb8" else img), np.array(r._info.k).reshape(3, 3)
+
+
+def measure_tip(r, frames=6):
+    """Plug tip in the camera frame (mm) from a few aligned depth frames (median), or None if there is no depth stream or no plug."""
+    tips = []
+    for _ in range(frames):
+        r._depth = None
+        if not r.spin_until(lambda: r._depth is not None, 1.0):
+            break
+        m = r._depth
+        depth = np.frombuffer(m.data, np.uint16).reshape(m.height, m.step // 2)[:, :m.width].astype(np.float32)
+        t = plug_tip(depth, np.array(r._info.k).reshape(3, 3))
+        if t:
+            tips.append(t)
+    if len(tips) < max(3, frames // 2):
+        return None
+    return {k: float(np.median([t[k] for t in tips])) for k in ("x", "y", "z")}
 
 
 def _finger_x(r):
@@ -302,7 +321,7 @@ def measure_marker(r, marker_id, frames=15):
     return c.mean(0), float(np.mean([np.linalg.norm(c[i] - c[(i + 1) % 4]) for i in range(4)]))
 
 
-def interactive_seated(r, T_EC, hold_R, wire_name, w, command_file, folder):
+def interactive_seated(r, T_EC, hold_R, wire_name, w, command_file, folder, tip=None, L=0.030):
     """Teach the seated depth with a person in the loop: from the entrance, move as told (the person watches the plug), and when told `seated` record the marker there.
     Commands, one per line in the command file: more [mm] | back [mm] | left|right|up|down [mm] | seated | stop. Moves are along the camera axes, 2 mm if no number."""
     origin = r.tool_matrix()[:3, 3].copy()
@@ -339,6 +358,12 @@ def interactive_seated(r, T_EC, hold_R, wire_name, w, command_file, folder):
                 print("marker not seen: cannot record, say seated again or move", flush=True)
                 continue
             w["seated"] = dict(c=[round(float(m[0][0]), 1), round(float(m[0][1]), 1)], side=round(m[1], 1))
+            if tip is not None:                                 # grasp this was taught with; the entrance waypoint is derived from the seated view (same grasp), 12 mm further back
+                w["tip0"] = {k: round(tip[k], 1) for k in ("x", "y", "z")}
+                fL = (r._info.k[0] + r._info.k[4]) / 2 * L
+                w["insert"] = dict(c=list(w["seated"]["c"]), side=round(fL / (fL / m[1] + 0.012), 1))
+                w["nudge_px"] = [0, 0]
+                print("taught grasp (plug tip) %s; entrance waypoint set 12 mm before the seated view: centre %s, side %.1f" % (w["tip0"], w["insert"]["c"], w["insert"]["side"]), flush=True)
             save_wire(wire_name, w)
             f = (r._info.k[0] + r._info.k[4]) / 2
             depth = 1e3 * f * 0.030 * (1.0 / w["insert"]["side"] - 1.0 / m[1])
@@ -528,7 +553,18 @@ def main():
             print("plug between the fingers at x = %.1f px (goal taught at %.1f): insertion goal moved %+.1f px sideways" % (plug_now, w["plug_x"], plug_shift), flush=True)
         else:
             print("WARNING: fingertips not found (%d of 15 frames): insertion goal not adjusted for the plug position" % len(xs), flush=True)
+    tip_now = measure_tip(r)
+    tip_used = tip_now is not None and "tip0" in w and not a.teach_seated
+    if tip_now is None:
+        print("WARNING: no plug tip from the depth camera (start the camera with depth: CAMERA_ARGS=\"align_depth.enable:=true pointcloud.enable:=false\" ./run_ros.sh): goals not adjusted for the grasp", flush=True)
+    else:
+        print("plug tip in the camera frame: left-right %+.1f, up-down %+.1f, out %.1f mm%s" % (tip_now["x"], tip_now["y"], tip_now["z"], (" (taught grasp: %+.1f, %+.1f, %.1f)" % (w["tip0"]["x"], w["tip0"]["y"], w["tip0"]["z"])) if "tip0" in w else " (no taught grasp yet: re-teach seated to record it)"), flush=True)
+    if tip_used:
+        plug_shift = 0.0                                    # the tip measurement replaces the fingertip estimate
     ins = dict(c=np.add(w["insert"]["c"], w["nudge_px"]) + np.array([plug_shift, 0.0]), side=w["insert"]["side"])
+    if tip_used:
+        ins = shift_goal(ins, tip_now, w["tip0"], np.array(r._info.k).reshape(3, 3), L)
+        print("entrance goal moved for this grasp: centre %s px, side %.1f px (taught %s, %.1f)" % (np.round(ins["c"], 1).tolist(), ins["side"], w["insert"]["c"], w["insert"]["side"]), flush=True)
     if a.teach_seated and a.teach_standoff_mm > 0:         # teaching: do not drive to the old entrance goal, stop short and let the person steer in
         fL = (r._info.k[0] + r._info.k[4]) / 2 * L
         ins["side"] = fL / (fL / ins["side"] + a.teach_standoff_mm / 1e3)
@@ -547,6 +583,8 @@ def main():
     seated_goal = None
     if seated_ibvs:
         seated_goal = dict(c=np.add(w["seated"]["c"], [plug_shift, 0.0]), side=w["seated"]["side"])
+        if tip_used:
+            seated_goal = shift_goal(seated_goal, tip_now, w["tip0"], np.array(r._info.k).reshape(3, 3), L)
         print("references: pre-insertion %s -> entrance %s -> seated %s (marker centre px, side px)" % (
             (w["pre"]["c"], w["pre"]["side"]), (np.round(ins["c"], 1).tolist(), round(float(ins["side"]), 1)), (np.round(seated_goal["c"], 1).tolist(), seated_goal["side"])), flush=True)
     try:
@@ -592,7 +630,7 @@ def main():
             REC.close(outcome, note)
             return
         if a.teach_seated:
-            outcome = interactive_seated(r, T_EC, hold_R, a.wire, w, a.command_file, REC.dir)
+            outcome = interactive_seated(r, T_EC, hold_R, a.wire, w, a.command_file, REC.dir, tip_now, L)
             if outcome == "TAUGHT_SEATED":
                 print("opening the gripper", flush=True)
                 r.gripper(0.0); time.sleep(0.8)

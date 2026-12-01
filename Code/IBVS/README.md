@@ -87,6 +87,19 @@ Next: teach power seated (small steps), then run `run_insert.sh <wire> --speed 0
 
 Each wire has three taught marker views in `config/insertion_refs.yaml`: **pre-insertion**, **entrance** and **seated** (centre px and side px). `run_insert.sh <wire>` servos to them in order, all on the marker image: pre-insertion (1 s stop), then the entrance as a waypoint (no stop, the arm keeps its speed), then the seated view (centre and size) at 5 mm/s (`--seated-speed`), done when the marker centre is within 3 px (`--tol-seated-px`, about 1 mm) in x and y and its side within 1 px (`--tol-seated-side-px`); the final verdict `REACHED_SEATED_VIEW` needs the depth within 2.5 px and the centre within 15 px, because it is measured once more after the arm has settled of the taught seated view. It then always opens the gripper (backing off while gripping would pull the plug out again) and backs off 15 cm. There is no blind push in this path. The old stepped push with sideways search only runs with `--push-mm` or for a wire without a taught seated view. The seated view is shifted sideways by the same plug-position correction as the entrance. Outcome in `metrics.json`: `REACHED_SEATED_VIEW` or `NOT_AT_SEATED_VIEW` (marker minus reference is in the note); no seating sensor, so never a verified insertion. The wall stops (arm does not follow, marker does not get closer) still apply in the entrance and seated stages.
 
+## Correcting for how the plug sits in the grasp (2026-12-01)
+
+The plug sits differently in the gripper at every grasp. Measured on 31 captures with the depth camera (`Media/IBVS/poses/*_grip*`, `aux_*`, `power*`), the plug tip moves by 17 to 22 mm out of the gripper (std about 6 mm), 3 to 8 mm up and down and 2 to 8 mm left and right between grasps. The marker views alone cannot see that.
+
+`ibvs/tip.py` finds the tip in one aligned depth frame at the post-grasp pose: the gripper and plug are the only things much closer than the board, the blob reaching the bottom of the frame, its top rows are the tip; the result is x (right), y (down) and z (out) in mm in the camera frame. At the start of every run the servo measures the tip (median of 6 depth frames) and, if the wire has a taught grasp (`tip0` in `config/insertion_refs.yaml`), moves the entrance and seated goals so that the tip ends where it did when the goals were taught: the marker goal moves by (tip - tip0) in the camera frame, its size by the out difference, its centre by the left-right and up-down differences.
+
+How to use it:
+1. Start the camera with depth (colour only has no depth): `CAMERA_ARGS="align_depth.enable:=true pointcloud.enable:=false" ./run_ros.sh`.
+2. Re-teach each wire once with a typical grasp: `bash Code/IBVS/run_insert.sh <wire> --teach-seated` (commands as before). On `seated` it now also records `tip0` (the grasp it was taught with) and rebuilds the entrance waypoint 12 mm before the seated view, so all goals belong to the same grasp.
+3. Normal runs print `plug tip in the camera frame ...` and `entrance goal moved for this grasp ...`. Without `tip0` or without depth it prints a warning and uses the goals unchanged.
+
+Not covered: tilt of the plug in the grasp, and tips where the depth camera returns no value.
+
 ## Code overview
 
 | File or folder | Purpose |
