@@ -398,7 +398,7 @@ def check_wall(r, T_EC, history, K, side, L, window=1.5):
         raise Blocked("wall giving way: the tool advanced %.1f mm but the marker only got %.1f mm closer (plug pushing the board or sliding on it)" % (advance * 1e3, (z0 - history[-1][2]) * 1e3))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
@@ -438,6 +438,8 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         ng = float(np.linalg.norm(d_go))
         try:
             v = min(speed, max(0.01, 2.0 * ng))
+            if near_speed and name in ("insertion", "seated") and side >= 60:      # within ~80 mm of the wall: slow, so a plug that sticks out further only touches
+                v = min(v, near_speed)
             h = min(v * horizon, ng - (0.0 if through else final_m))
             final = (n <= final_m or h < 0.01) and not through          # a cruise piece under 1 cm would not move the arm
             if final:
@@ -461,6 +463,7 @@ def main():
     ap.add_argument("--step-m", type=float, default=0.04, help="re-observe the marker after at most this much travel")
     ap.add_argument("--tol-px", type=float, default=9.0, help="done when the marker centre is within this many pixels of the goal, in x and in y")
     ap.add_argument("--tol-side-px", type=float, default=4.0, help="... and its side length within this many pixels of the goal's")
+    ap.add_argument("--near-speed", type=float, default=0.010, help="speed in the last ~80 mm before the wall (marker over 60 px), m/s; the plug may touch earlier than taught if the grasp differs")
     ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
@@ -543,7 +546,7 @@ def main():
             tol = (a.tol_px, a.tol_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through, near_speed=a.near_speed)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, a.step_m, tol, name, align)
             except Blocked as e:
