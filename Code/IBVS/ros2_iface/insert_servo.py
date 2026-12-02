@@ -527,7 +527,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             continue
         if sent is not None:
             check_moved(r, sent, 0.5 if final else 0.3)                # was the last command followed?
-        if arrived(c, side, goal, tol) or (through and n <= final_m):
+        if arrived(c, side, goal, tol) or (through and n <= final_m and float(np.linalg.norm(d[:2])) <= 0.0035):          # a waypoint is only reached with the sideways and up-down error small too
             record(r, name, color, c, goal, d, side)
             if not through:
                 r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
@@ -637,7 +637,7 @@ def main():
     if tip_now is None:
         print("WARNING: no plug tip from the depth camera (start the camera with depth: CAMERA_ARGS=\"align_depth.enable:=true pointcloud.enable:=false\" ./run_ros.sh): goals not adjusted for the grasp", flush=True)
     else:
-        print("plug tip in the camera frame: left-right %+.1f, up-down %+.1f, out %.1f mm%s" % (tip_now["x"], tip_now["y"], tip_now["z"], (" (taught grasp: %+.1f, %+.1f, %.1f)" % (w["tip0"]["x"], w["tip0"]["y"], w["tip0"]["z"])) if "tip0" in w else " (no taught grasp yet: re-teach seated to record it)"), flush=True)
+        print("plug tip in the camera frame: left-right %+.1f, up-down %+.1f, out %.1f mm%s" % (tip_now["x"], tip_now["y"], tip_now["z"], (" (taught grasp: x %+.1f, y %+.1f%s)" % (w["tip0"]["x"], w["tip0"]["y"], (", out %.1f" % w["tip0"]["z"]) if "z" in w["tip0"] else ", out not corrected")) if "tip0" in w else " (no taught grasp yet: re-teach seated to record it)"), flush=True)
     if tip_used:
         plug_shift = 0.0                                    # the tip measurement replaces the fingertip estimate
     ins = dict(c=np.add(w["insert"]["c"], w["nudge_px"]) + np.array([plug_shift, 0.0]), side=w["insert"]["side"])

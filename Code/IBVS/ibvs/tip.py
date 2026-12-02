@@ -33,6 +33,7 @@ def shift_goal(goal, tip, tip0, K, L):
     The tip must end at the same place relative to the marker, so the camera target moves by (tip0 - tip) and the marker target by (tip - tip0) in the camera frame."""
     f = (K[0, 0] + K[1, 1]) / 2
     Zm = f * L / goal["side"] * 1e3                                  # marker distance at the goal, mm
-    dx, dy, dz = tip["x"] - tip0["x"], tip["y"] - tip0["y"], tip["z"] - tip0["z"]
+    dx, dy = tip["x"] - tip0["x"], tip["y"] - tip0["y"]
+    dz = tip["z"] - tip0["z"] if "z" in tip0 else 0.0                # no taught out value: leave the depth alone
     Zn = Zm + dz
     return dict(c=[goal["c"][0] + f * dx / Zm, goal["c"][1] + f * dy / Zm], side=f * L * 1e3 / Zn)
