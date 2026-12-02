@@ -227,6 +227,30 @@ def check_moved(r, sent, fraction):
         raise Blocked("arm blocked: moved %.1f mm where %.1f mm was expected (wall or plug contact?): stopped" % (moved * 1e3, expected * 1e3))
 
 
+def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.002):
+    """Wait for a sent move to finish while watching the tool speed. The plan says how fast the tool should move at each moment (sent["prog"]); if the
+    measured speed stays under `below` of that for `hold` s while the plan asks for more than `min_speed` m/s, the arm is stalled (resistance: seated, on the rim,
+    or jammed, velocity cannot tell which): stop at once and raise Blocked. Near-zero speed at the start or at the planned end is not a stall."""
+    t_end = sent["t"] + sent["T"] + 0.3
+    pos, low_since = [], None
+    while time.time() < t_end:
+        r.spin_until(lambda: False, 0.05)
+        now = time.time()
+        pos = [x for x in pos + [(now, r.tool_matrix()[:3, 3].copy())] if now - x[0] <= 0.25]
+        te = now - sent["t"]
+        if te < stall_after or len(pos) < 3:
+            continue
+        v_meas = float(np.linalg.norm(pos[-1][1] - pos[0][1]) / (pos[-1][0] - pos[0][0]))
+        v_plan = (sent["prog"](te + 0.05) - sent["prog"](te - 0.05)) / 0.1
+        if v_plan > min_speed and v_meas < below * v_plan:
+            low_since = low_since or now
+            if now - low_since >= hold:
+                r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
+                raise Blocked("arm stalled: moving %.1f mm/s where the plan asks %.1f mm/s for %.1f s (resistance: seated, plug on the rim, or jam)" % (v_meas * 1e3, v_plan * 1e3, now - low_since))
+        else:
+            low_since = None
+
+
 def back_off(r, T_EC, hold_R, distance, speed):
     """Straight back from the wall along the camera axis, before any other move: going home from the socket would sweep the arm into the wall."""
     T_goal = goal_pose(r, T_EC, hold_R, np.array([0.0, 0.0, -distance]))
@@ -480,7 +504,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             if final:
                 sent = go(r, T_EC, hold_R, d_go, speed, rest=True)
                 record(r, name, color, c, goal, d, side, sent["cmd"])
-                r.spin_until(lambda: False, sent["T"] + 0.3)            # arrive and settle, then the next frame is a fresh one
+                wait_for_move(r, sent)                                  # arrive and settle (watching for a stall), then the next frame is a fresh one
                 next_send = 0.0
             else:
                 sent = go(r, T_EC, hold_R, d_go * (h / ng), v, rest=False)
