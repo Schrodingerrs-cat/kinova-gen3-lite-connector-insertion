@@ -79,7 +79,11 @@ def measure_tip(r, frames=6):
             tips.append(t)
     if len(tips) < max(3, frames // 2):
         return None
-    return {k: float(np.median([t[k] for t in tips])) for k in ("x", "y", "z")}
+    tip = {k: float(np.median([t[k] for t in tips])) for k in ("x", "y", "z")}
+    if not (-10 <= tip["x"] <= 30 and 25 <= tip["y"] <= 65 and 95 <= tip["z"] <= 170):
+        print("WARNING: depth blob at x %+.0f y %+.0f z %.0f mm cannot be the plug tip (expected x -10..30, y 25..65, z 95..170): ignored" % (tip["x"], tip["y"], tip["z"]), flush=True)
+        return None
+    return tip
 
 
 def _finger_x(r):
@@ -469,12 +473,13 @@ def check_wall(r, T_EC, history, K, side, L, window=1.5, min_advance=0.008, boar
         raise Blocked("wall giving way: the marker plane moved %.1f mm (plug pushing the board%s)" % (shift * 1e3, ", tool advanced %.1f mm, marker only %.1f mm closer" % (advance * 1e3, (z0 - history[-1][2]) * 1e3) if pushing else ""))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None, hold_centre=False):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
-    through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed)."""
-    lost, last, next_send, sent, final, why, history, lat_tries, finals = 0, 0.0, 0.0, None, False, "", [], 0, 0
+    through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed).
+    hold_centre=True: only the size is a target; the marker centre is held where it is at the start (the entrance stage did the aligning, and a plug going in cannot be re-centred)."""
+    lost, last, next_send, sent, final, why, history, lat_tries, finals, last_side = 0, 0.0, 0.0, None, False, "", [], 0, 0, None
     while True:
         try:
             r.spin_until(lambda: False, 0.02)
@@ -486,10 +491,17 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         except RuntimeError as e:
             lost, why = lost + 1, str(e)
             if lost > 6:
+                if hold_centre and last_side is not None and last_side >= goal["side"] - 4.0:      # marker gone right at the seated depth (camera against the board): count it as arrived
+                    print("marker lost at the seated depth (last %.1f px, goal %.1f px): counting as arrived" % (last_side, goal["side"]), flush=True)
+                    r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
+                    return
                 raise RuntimeError("marker %d lost: %s" % (marker_id, why))
             continue
         lost = 0
+        if hold_centre and goal.get("_held") is None:
+            goal = dict(goal, c=list(map(float, c.mean(0))), _held=True)
         d, side = offset(c, K, goal, L)
+        last_side = side
         n = float(np.linalg.norm(d))
         if name in ("insertion", "seated"):
             check_wall(r, T_EC, history, K, side, L, *((3.0, 0.005) if name == "seated" else (1.5, 0.008)), board=board)   # seated stage is slow: longer window, shorter distance
@@ -663,7 +675,7 @@ def main():
             tol = (a.tol_seated_px, a.tol_seated_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None, board=board)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None, board=board, hold_centre=True)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, 0.004, tol, "seated", None)
             except Blocked as e:
