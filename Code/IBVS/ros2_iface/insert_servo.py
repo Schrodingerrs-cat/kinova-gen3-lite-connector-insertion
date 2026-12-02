@@ -258,6 +258,18 @@ def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.00
             low_since = None
 
 
+def release(r):
+    """Open the gripper. Never raises. True if the gripper answered. Backing off while still gripping would pull the plug out again."""
+    try:
+        print("opening the gripper", flush=True)
+        r.gripper(0.0)
+        time.sleep(0.8)
+        return True
+    except Exception as e:
+        print("WARNING: the gripper did not answer (%s): not backing off, the plug would come out with the arm" % e, flush=True)
+        return False
+
+
 def back_off(r, T_EC, hold_R, distance, speed):
     """Straight back from the wall along the camera axis, before any other move: going home from the socket would sweep the arm into the wall.
     If there is no straight path for the whole distance, try shorter ones."""
@@ -530,7 +542,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         ng = float(np.linalg.norm(d_go))
         try:
             v = min(speed, max(0.01, 2.0 * ng))
-            if near_speed and name in ("insertion", "seated") and side >= 60:      # within ~80 mm of the wall: slow, so a plug that sticks out further only touches
+            if near_speed and name == "insertion" and side >= 60:      # within ~80 mm of the wall: slow, so a plug that sticks out further only touches
                 v = min(v, near_speed)
             h = min(v * horizon, ng - (0.0 if through else final_m))
             final = (n <= final_m or h < 0.01) and not through          # a cruise piece under 1 cm would not move the arm
@@ -559,6 +571,7 @@ def main():
     ap.add_argument("--step-m", type=float, default=0.04, help="re-observe the marker after at most this much travel")
     ap.add_argument("--tol-px", type=float, default=9.0, help="done when the marker centre is within this many pixels of the goal, in x and in y")
     ap.add_argument("--tol-side-px", type=float, default=4.0, help="... and its side length within this many pixels of the goal's")
+    ap.add_argument("--max-contact-speed", type=float, default=0.03, help="upper limit for --near-speed and --seated-speed, m/s: the stall checks were tested up to 25 mm/s, a typo like 0.15 would be a 150 mm/s push into the socket")
     ap.add_argument("--near-speed", type=float, default=0.010, help="speed in the last ~80 mm before the wall (marker over 60 px), m/s; the plug may touch earlier than taught if the grasp differs")
     ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
     ap.add_argument("--tol-seated-px", type=float, default=9.0, help="seated view: marker centre within this many pixels in x and y; loose on purpose, a plug that is in cannot be re-centred, so depth decides")
@@ -579,6 +592,10 @@ def main():
     ap.add_argument("--pause", type=float, default=1.0, help="stop at the pre-insertion pose, s")
     a = ap.parse_args()
     a.continuous = not a.stepwise
+    for flag in ("near_speed", "seated_speed"):
+        if getattr(a, flag) > a.max_contact_speed:
+            print("WARNING: --%s %.0f mm/s limited to %.0f mm/s (--max-contact-speed)" % (flag.replace("_", "-"), getattr(a, flag) * 1e3, a.max_contact_speed * 1e3), flush=True)
+            setattr(a, flag, a.max_contact_speed)
     refs = yaml.safe_load((ROOT / "config" / "insertion_refs.yaml").read_text())
     w, L = refs["wires"][a.wire], refs["marker_side_m"]
     grasp = yaml.safe_load((ROOT.parent / "Grasp" / "config" / "grasp.yaml").read_text())
@@ -689,19 +706,15 @@ def main():
             outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
             note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
             print("%s: %s" % (outcome, note), flush=True)
-            if not a.no_release:                                 # always let go before backing off: backing off while gripping pulls the plug out again
-                print("opening the gripper", flush=True)
-                r.gripper(0.0); time.sleep(0.8)
-            if a.back_off_m > 0:
+            opened = a.no_release or release(r)                  # always let go before backing off: backing off while gripping pulls the plug out again
+            if a.back_off_m > 0 and (opened or a.no_release):
                 back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
             REC.close(outcome, note)
             return
         if a.teach_seated:
             outcome = interactive_seated(r, T_EC, hold_R, a.wire, w, a.command_file, REC.dir, tip_now, L)
-            if outcome == "TAUGHT_SEATED":
-                print("opening the gripper", flush=True)
-                r.gripper(0.0); time.sleep(0.8)
-            if a.back_off_m > 0:
+            opened = release(r) if outcome == "TAUGHT_SEATED" else True
+            if a.back_off_m > 0 and opened:
                 back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
             REC.close(outcome, "taught with a person in the loop")
             return
@@ -726,10 +739,10 @@ def main():
             outcome = "ADVANCED_TO_DEPTH" if engaged else "NOT_ENGAGED"
             note = "advanced %.1f mm, taught depth %.1f mm (no seating sensor: this is not a verified insertion)" % (advance * 1e3, push)
             print("%s: %s" % (outcome, note), flush=True)
-            if not a.no_release:
-                print("opening the gripper", flush=True)
-                r.gripper(0.0); time.sleep(0.8)
-        if a.back_off_m > 0:
+        opened = True
+        if push and push > 0 and not a.no_release:
+            opened = release(r)
+        if a.back_off_m > 0 and opened:
             back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
         REC.close(outcome, note)
     except BaseException as e:
