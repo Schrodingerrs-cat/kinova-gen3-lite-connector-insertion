@@ -252,14 +252,18 @@ def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.00
 
 
 def back_off(r, T_EC, hold_R, distance, speed):
-    """Straight back from the wall along the camera axis, before any other move: going home from the socket would sweep the arm into the wall."""
-    T_goal = goal_pose(r, T_EC, hold_R, np.array([0.0, 0.0, -distance]))
-    pts = r.line_path(T_goal)
-    if pts is None:
-        print("WARNING: no straight path to back off, staying at the socket entrance", flush=True)
-        return
-    print("backing off %.0f mm" % (distance * 1e3), flush=True)
-    r.send_line(pts, max(1.0, distance / speed))
+    """Straight back from the wall along the camera axis, before any other move: going home from the socket would sweep the arm into the wall.
+    If there is no straight path for the whole distance, try shorter ones."""
+    for d in (distance, 0.10, 0.06, 0.03):
+        if d > distance:
+            continue
+        T_goal = goal_pose(r, T_EC, hold_R, np.array([0.0, 0.0, -d]))
+        pts = r.line_path(T_goal)
+        if pts is not None:
+            print("backing off %.0f mm" % (d * 1e3), flush=True)
+            r.send_line(pts, max(1.0, d / speed))
+            return
+    print("WARNING: no straight path to back off, staying where it is", flush=True)
 
 
 def marker_side(r, marker_id):
@@ -436,27 +440,41 @@ def stage(r, T_EC, hold_R, marker_id, goal, L, speed, step_m, tol, name, align_m
         check_moved(r, dict(start=start, Lr=float(np.linalg.norm(cmd))), 0.5)
 
 
-def check_wall(r, T_EC, history, K, side, L, window=1.5):
-    """The camera moves with the plug, so the marker must get closer as fast as the tool advances. If the tool advances 8 mm or more over the last
-    `window` s but the marker-measured distance shrank by less than 40% of it, the plug is pushing the board or sliding along it: stop."""
+def check_wall(r, T_EC, history, K, side, L, window=1.5, min_advance=0.008, board=None):
+    """The camera moves with the plug, so the marker must get closer as fast as the tool advances. The board is clamped, so its marker plane (camera position
+    plus marker distance along the camera axis) stays put in the base frame; its reference is the median over the first frames at 50 to 70 px.
+    Stop if the plane has moved over 16 mm (plug pushing the board hard), or if it moved over 6 mm and the tool advanced `min_advance` over the last `window` s
+    while the marker got less than 40% as close (pushing or sliding). The ratio alone fired on marker noise in free air, the plane shift cannot."""
     now = time.time()
-    z_hat = (r.tool_matrix() @ T_EC)[:3, 2]
-    history.append((now, r.tool_matrix()[:3, 3].copy(), K[0, 0] * L / side))
+    T = r.tool_matrix() @ T_EC
+    Z = K[0, 0] * L / side
+    history.append((now, r.tool_matrix()[:3, 3].copy(), Z))
     while history and now - history[0][0] > window:
         history.pop(0)
+    shift = 0.0
+    if board is not None:
+        P = T[:3, 3] + T[:3, 2] * Z
+        if board["p0"] is None:
+            if 50 <= side < 70:
+                board["ref"].append(P)
+                if len(board["ref"]) >= 6:
+                    board["p0"] = np.median(np.array(board["ref"]), axis=0)
+        elif side >= 70:
+            shift = float(np.linalg.norm(P - board["p0"]))
     t0, p0, z0 = history[0]
-    advance = float((history[-1][1] - p0) @ z_hat)
-    if advance > 0.008 and (z0 - history[-1][2]) < 0.4 * advance:
+    advance = float((history[-1][1] - p0) @ T[:3, 2])
+    pushing = advance > min_advance and (z0 - history[-1][2]) < 0.4 * advance
+    if shift > 0.016 or (shift > 0.006 and pushing):
         r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
-        raise Blocked("wall giving way: the tool advanced %.1f mm but the marker only got %.1f mm closer (plug pushing the board or sliding on it)" % (advance * 1e3, (z0 - history[-1][2]) * 1e3))
+        raise Blocked("wall giving way: the marker plane moved %.1f mm (plug pushing the board%s)" % (shift * 1e3, ", tool advanced %.1f mm, marker only %.1f mm closer" % (advance * 1e3, (z0 - history[-1][2]) * 1e3) if pushing else ""))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
     through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed)."""
-    lost, last, next_send, sent, final, why, history, lat_tries = 0, 0.0, 0.0, None, False, "", [], 0
+    lost, last, next_send, sent, final, why, history, lat_tries, finals = 0, 0.0, 0.0, None, False, "", [], 0, 0
     while True:
         try:
             r.spin_until(lambda: False, 0.02)
@@ -474,7 +492,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         d, side = offset(c, K, goal, L)
         n = float(np.linalg.norm(d))
         if name in ("insertion", "seated"):
-            check_wall(r, T_EC, history, K, side, L)
+            check_wall(r, T_EC, history, K, side, L, *((3.0, 0.005) if name == "seated" else (1.5, 0.008)), board=board)   # seated stage is slow: longer window, shorter distance
         if time.time() - last > 0.5:
             print("%s: marker %.0f px, still %.1f mm to go, camera-frame offset (mm) %s, tool height %.0f mm" % (name, side, n * 1e3, np.round(d * 1e3, 1), r.tool_matrix()[2, 3] * 1e3), flush=True); last = time.time()
         if time.time() < next_send:
@@ -502,6 +520,10 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             h = min(v * horizon, ng - (0.0 if through else final_m))
             final = (n <= final_m or h < 0.01) and not through          # a cruise piece under 1 cm would not move the arm
             if final:
+                finals += 1
+                if name == "seated" and finals > 6:             # corrections that never arrive: a plug in the socket cannot be re-centred, stop pressing
+                    r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
+                    raise Blocked("%d small corrections in a row without arriving (plug held by the socket): stopping" % (finals - 1))
                 sent = go(r, T_EC, hold_R, d_go, speed, rest=True)
                 record(r, name, color, c, goal, d, side, sent["cmd"])
                 wait_for_move(r, sent)                                  # arrive and settle (watching for a stall), then the next frame is a fresh one
@@ -524,7 +546,7 @@ def main():
     ap.add_argument("--tol-side-px", type=float, default=4.0, help="... and its side length within this many pixels of the goal's")
     ap.add_argument("--near-speed", type=float, default=0.010, help="speed in the last ~80 mm before the wall (marker over 60 px), m/s; the plug may touch earlier than taught if the grasp differs")
     ap.add_argument("--seated-speed", type=float, default=0.005, help="speed of the last stage, entrance to the seated view, m/s")
-    ap.add_argument("--tol-seated-px", type=float, default=3.0, help="seated view: marker centre within this many pixels in x and y (1 px is about 0.35 mm at the wall)")
+    ap.add_argument("--tol-seated-px", type=float, default=9.0, help="seated view: marker centre within this many pixels in x and y; loose on purpose, a plug that is in cannot be re-centred, so depth decides")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
     ap.add_argument("--align-mm", type=float, default=2.5, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
@@ -608,6 +630,7 @@ def main():
     if webcam is None:
         print("webcam not recorded (%s not found or off)" % a.webcam, flush=True)
     REC.webcam = webcam
+    board = dict(ref=[], p0=None)                           # marker plane in the base frame, shared by the entrance and seated stages
     seated_ibvs = "seated" in w and not a.teach_seated and a.push_mm is None       # taught seated reference: servo to it, no blind push
     seated_goal = None
     if seated_ibvs:
@@ -624,7 +647,7 @@ def main():
             tol = (a.tol_px, a.tol_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through, near_speed=a.near_speed)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through, near_speed=a.near_speed, board=board)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, a.step_m, tol, name, align)
             except Blocked as e:
@@ -640,7 +663,7 @@ def main():
             tol = (a.tol_seated_px, a.tol_seated_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None, board=board)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, 0.004, tol, "seated", None)
             except Blocked as e:
