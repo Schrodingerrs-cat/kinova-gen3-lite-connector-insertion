@@ -231,18 +231,21 @@ def check_moved(r, sent, fraction):
         raise Blocked("arm blocked: moved %.1f mm where %.1f mm was expected (wall or plug contact?): stopped" % (moved * 1e3, expected * 1e3))
 
 
-def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.002):
+def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.002, overrun=0.003):
     """Wait for a sent move to finish while watching the tool speed. The plan says how fast the tool should move at each moment (sent["prog"]); if the
     measured speed stays under `below` of that for `hold` s while the plan asks for more than `min_speed` m/s, the arm is stalled (resistance: seated, on the rim,
     or jammed, velocity cannot tell which): stop at once and raise Blocked. Near-zero speed at the start or at the planned end is not a stall."""
     t_end = sent["t"] + sent["T"] + 0.3
+    v_peak = 1.875 * sent["Lr"] / max(sent["T"], 0.1)                        # while stalled the command keeps advancing: keep that overrun near `overrun` metres
+    span = max(0.16, min(0.65, overrun / max(v_peak, 1e-4)))                  # total detection time: window + hold
+    window, hold = min(0.25, 0.4 * span), min(hold, 0.6 * span)
     pos, low_since = [], None
     while time.time() < t_end:
-        r.spin_until(lambda: False, 0.05)
+        r.spin_until(lambda: False, 0.02)
         now = time.time()
-        pos = [x for x in pos + [(now, r.tool_matrix()[:3, 3].copy())] if now - x[0] <= 0.25]
+        pos = [x for x in pos + [(now, r.tool_matrix()[:3, 3].copy())] if now - x[0] <= window]
         te = now - sent["t"]
-        if te < stall_after or len(pos) < 3:
+        if te < stall_after or len(pos) < 3 or pos[-1][0] - pos[0][0] < 0.5 * window:
             continue
         v_meas = float(np.linalg.norm(pos[-1][1] - pos[0][1]) / (pos[-1][0] - pos[0][0]))
         v_plan = (sent["prog"](te + 0.05) - sent["prog"](te - 0.05)) / 0.1
