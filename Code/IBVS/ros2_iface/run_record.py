@@ -50,6 +50,8 @@ class Recorder:
         self.last_img = img
 
     def close(self, outcome, message=""):
+        if getattr(self, "webcam", None) is not None:
+            self.webcam.close()
         if self.video is not None:
             self.video.release()
         if self.rows:
@@ -68,6 +70,44 @@ class Recorder:
             make_plots(self.dir)
         except Exception as e:
             print("plots failed:", e, flush=True)
+
+
+class WebcamRecorder:
+    """Second camera (insertion check) into videos/webcam.mp4, with webcam_times.csv (seconds since the run start, same clock as trajectory.csv).
+    Its own thread; if the device is missing or stalls the run is not affected."""
+
+    def __init__(self, folder, dev, t0, size=(1280, 720), fps=30):
+        import threading
+        self.dir, self.dev, self.t0, self.size, self.fps = pathlib.Path(folder), dev, t0, size, fps
+        self.stop_flag, self.frames, self.ok = False, 0, False
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+
+    def run(self):
+        cap = cv2.VideoCapture(self.dev, cv2.CAP_V4L2) if str(self.dev).startswith("/dev/video") else cv2.VideoCapture(self.dev)
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.size[0]); cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.size[1]); cap.set(cv2.CAP_PROP_FPS, self.fps)
+        if not cap.isOpened():
+            print("WARNING: webcam %s did not open: not recording it" % self.dev, flush=True)
+            return
+        out, log = None, open(self.dir / "webcam_times.csv", "w")
+        log.write("frame,t_s\n")
+        while not self.stop_flag:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if out is None:
+                out = cv2.VideoWriter(str(self.dir / "videos" / "webcam.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), self.fps, (frame.shape[1], frame.shape[0]))
+                self.ok = True
+            out.write(frame)
+            log.write("%d,%.3f\n" % (self.frames, time.time() - self.t0)); self.frames += 1
+        cap.release(); log.close()
+        if out is not None:
+            out.release()
+
+    def close(self):
+        self.stop_flag = True
+        self.thread.join(timeout=3.0)
 
 
 def load(folder):

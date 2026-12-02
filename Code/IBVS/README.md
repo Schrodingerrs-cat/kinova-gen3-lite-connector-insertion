@@ -100,6 +100,10 @@ How to use it:
 
 Not covered: tilt of the plug in the grasp, and tips where the depth camera returns no value.
 
+## Second camera, insertion check (2026-12-01)
+
+A USB webcam (`/dev/video8`, MJPG 1280x720, 30 fps) looking at the board is recorded during every run into the run folder (`videos/webcam.mp4`, `webcam_times.csv` with seconds since the run start, the same clock as `trajectory.csv`). It is not used by the servo yet. Plan: a box around each socket mouth, a reference "inserted" look taken from the frame where the person says `seated` in teaching, a decision per frame (the gap between plug body and plate closed), and the servo stops pushing, opens the gripper and backs off when the box matches for a few frames. `python3 Code/IBVS/webcam_view.py` shows the live view (close it before a run, one program can hold the camera). `--webcam none` turns the recording off.
+
 ## Code overview
 
 | File or folder | Purpose |

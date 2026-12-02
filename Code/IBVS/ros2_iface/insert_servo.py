@@ -4,7 +4,7 @@
 Each cycle: detect the wire's marker, turn its pixel centre + side length into a 3-D offset of the camera from where it must be
 (centre/side from the reference images in config/insertion_refs.yaml), and run a quintic Cartesian line of the tool by that offset
 (MoveIt path, same smooth profile as the grasp pipeline). Stage 1 -> pre-insertion image, brief stop, stage 2 -> insertion image."""
-import argparse, datetime, pathlib, subprocess, sys, time
+import argparse, datetime, os, pathlib, subprocess, sys, time
 import cv2, numpy as np, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ from control_msgs.action import FollowJointTrajectory  # noqa: E402
 from rclpy.qos import qos_profile_sensor_data  # noqa: E402
 from sensor_msgs.msg import CameraInfo, Image, JointState  # noqa: E402
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint  # noqa: E402
-from run_record import Recorder, git_state  # noqa: E402
+from run_record import Recorder, WebcamRecorder, git_state  # noqa: E402
 from ibvs.plug import finger_pair_x  # noqa: E402
 from ibvs.tip import plug_tip, shift_goal  # noqa: E402
 from refs_file import save_wire  # noqa: E402
@@ -513,6 +513,7 @@ def main():
     ap.add_argument("--no-release", action="store_true", help="after a successful push keep holding the plug (the back-off would pull it out again)")
     ap.add_argument("--back-off-m", type=float, default=0.15, help="after reaching the socket entrance, back straight out this far before anything else (0 = stay)")
     ap.add_argument("--stepwise", action="store_true", help="stop after every chunk to look again (default: continuous, re-plans on every frame while moving)")
+    ap.add_argument("--webcam", default="/dev/video8", help="second camera for the insertion check, recorded into the run folder (none = off)")
     ap.add_argument("--out", type=pathlib.Path, help="run folder (default: Media/IBVS/run_<time>_insert_<wire>)")
     ap.add_argument("--pause", type=float, default=1.0, help="stop at the pre-insertion pose, s")
     a = ap.parse_args()
@@ -579,6 +580,10 @@ def main():
         start_joints_deg=np.degrees(r.q).round(2).tolist(), held_tool_rotation=hold_R.round(4).tolist(), git=git_state(ROOT),
         insertion_refs_file=(ROOT / "config" / "insertion_refs.yaml").read_text()))
     print("recording to", folder, flush=True)
+    webcam = WebcamRecorder(folder, a.webcam, REC.t0) if a.webcam != "none" and os.path.exists(a.webcam) else None
+    if webcam is None:
+        print("webcam not recorded (%s not found or off)" % a.webcam, flush=True)
+    REC.webcam = webcam
     seated_ibvs = "seated" in w and not a.teach_seated and a.push_mm is None       # taught seated reference: servo to it, no blind push
     seated_goal = None
     if seated_ibvs:
