@@ -649,7 +649,7 @@ def main():
         ins["side"] = fL / (fL / ins["side"] + a.teach_standoff_mm / 1e3)
         print("teaching: approach stops %.0f mm before the entrance goal (marker %.1f px, goal %.1f px), then your commands take over" % (a.teach_standoff_mm, ins["side"], w["insert"]["side"]), flush=True)
     global REC
-    folder = a.out or ROOT.parents[1] / "Media" / "IBVS" / ("run_%s_insert_%s" % (datetime.datetime.now().strftime("%Y%m%d_%H%M%S"), a.wire))
+    folder = a.out or ROOT.parents[1] / "Media" / "IBVS" / a.wire / ("run_%s_insert_%s" % (datetime.datetime.now().strftime("%Y%m%d_%H%M%S"), a.wire))
     REC = Recorder(folder, dict(
         started=datetime.datetime.now().isoformat(timespec="seconds"), command=sys.argv, wire=a.wire,
         args={k: str(v) if isinstance(v, pathlib.Path) else v for k, v in vars(a).items()},
@@ -702,7 +702,7 @@ def main():
                 print("contact on the way to the seated view: %s" % e, flush=True)
             m = measure_marker(r, w["marker_id"], 10)
             err = None if m is None else (np.round(m[0] - np.asarray(seated_goal["c"]), 1).tolist(), round(m[1] - seated_goal["side"], 1))
-            engaged = m is not None and abs(m[1] - seated_goal["side"]) <= a.tol_seated_side_px + 1.5 and np.abs(m[0] - np.asarray(seated_goal["c"])).max() <= 15
+            engaged = m is not None and abs(m[1] - seated_goal["side"]) <= a.tol_seated_side_px + 1.5       # depth decides; the centre is only reported (it changes with how the plug sits in the grasp)
             outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
             note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
             print("%s: %s" % (outcome, note), flush=True)
