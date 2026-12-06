@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "marker 12 lost: no colour frames on /camera/camera/color/image_raw within 2 s (camera running?)",
+  "duration_s": 116.9,
+  "observations": 1171,
+  "final_distance_to_go_mm": 6.7
+}

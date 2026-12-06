@@ -1,23 +1,28 @@
-"""Task orchestration for several wires: pick -> align -> insert, with retries, persistent state and resume. No ROS imports: everything that touches the
-robot sits behind `Backend` (stages.py is the real one), so this logic is unit-tested with fakes (tests/test_core.py).
+"""Task orchestration: per cable pick -> insert (IBVS), retries, persistent state, resume. No ROS imports: the robot side sits behind `Backend`
+(stages.py is the real one), so this logic is unit-tested with fakes (tests/test_core.py).
 
-Failure kinds a stage reports, and what the harness does about each:
-  perception  nothing moved that matters (cable / marker not found, plan refused)   -> retry the same phase
-  transient   the arm may be anywhere (service timeout, motion error, IBVS gave up) -> recover (home, gripper), retry the phase
-  unsafe      the cable / arm state is unknown (grasp failed after closing)          -> recover, retry the phase; wire is dropped when out of attempts
-  fatal       retrying cannot help (bad config, operator stop)                       -> give up on the wire
-An insertion that fails goes back to ALIGN (re-align from the post-grasp pose), not to PICK: the cable is still in the gripper.
-Too many wires failing in a row means something systemic (calibration, lighting, e-stop): the run stops instead of grinding on.
+Failure kinds a stage reports, and what the harness does:
+  perception  nothing moved that matters (plan refused, marker lost)         -> retry the phase
+  transient   arm may be anywhere (timeout, motion error, IBVS gave up)      -> recover (home, gripper), retry the phase
+  unsafe      cable / arm state unknown (grasp failed after closing)         -> recover, retry the phase
+  fatal       retrying cannot help (bad config, dry-run node)                -> give up on the cable
+  absent      pick only: the cable's sticker colour is not on the table      -> not a failure, no retry: absent after `absent_after` misses (default 1)
+  dropped     insert only: wrist camera sees nothing between the fingertips   -> gripper empty: recover, pick it again (no IBVS with an empty gripper)
+  released    insert only: IBVS opened the gripper but did not reach the seated view -> never retry (gripper empty, the plug is where it was let go): cable failed
+The next cable is chosen at random among those not finished, or in the configured order (random_order: false); the ones not on the table end as "absent".
+A failed insert is retried from home -> post-grasp (the cable is still in the gripper). The insert uses the cable the pick reported.
+Too many cables failing in a row = something systemic (calibration, light, e-stop): the run stops.
 """
 import json
 import os
 import pathlib
+import random
 import time
 from dataclasses import dataclass, field
 
-PHASES = ("pick", "align", "insert")
-NEXT = dict(pick="align", align="insert", insert=None)
-KINDS = ("perception", "transient", "unsafe", "fatal")
+NEXT = dict(pick="insert", insert=None)
+KINDS = ("perception", "transient", "unsafe", "fatal", "absent", "dropped", "released")
+FINISHED = ("done", "failed", "absent")
 
 
 @dataclass
@@ -25,6 +30,7 @@ class StageResult:
     ok: bool
     detail: str = ""
     kind: str = ""          # one of KINDS when not ok
+    data: dict = field(default_factory=dict)    # handed to the next phase (pick -> insert: which cable is in the gripper)
 
     @classmethod
     def good(cls, detail=""):
@@ -36,12 +42,19 @@ class StageResult:
         return cls(False, detail, kind)
 
 
+class InOrder:
+    """rng stand-in for a fixed order: always the first cable not finished."""
+    @staticmethod
+    def choice(seq):
+        return seq[0]
+
+
 class Backend:
     """What the harness needs from the robot side."""
-    def preflight(self, wires):                  # -> list of problems (strings); empty = good to go
+    def preflight(self, wires):                  # -> list of problems; empty = good to go
         return []
 
-    def run_stage(self, phase, wire, attempt, out_dir):   # -> StageResult
+    def run_stage(self, phase, wire, attempt, out_dir, prev):   # prev = data of the last good stage -> StageResult
         raise NotImplementedError
 
     def recover(self, wire, holding):            # arm home + gripper open (operator hand-over when holding) -> bool
@@ -56,20 +69,19 @@ class Backend:
 
 @dataclass
 class Wire:
-    name: str
-    socket: str
-    hint: str = ""
+    name: str       # cable name in Grasp/config/cables.yaml
 
 
 @dataclass
 class Policy:
-    max_attempts: dict = field(default_factory=lambda: dict(pick=3, align=3, insert=2))
+    max_attempts: dict = field(default_factory=lambda: dict(pick=2, insert=2))
     delay_s: float = 2.0
     backoff: float = 2.0
     max_delay_s: float = 30.0
     max_consecutive_wire_failures: int = 2
+    absent_after: int = 1           # misses before a cable counts as not on the table (1 = never look twice)
 
-    def delay(self, n):          # n = failed attempts so far of this phase (1 = first failure)
+    def delay(self, n):          # n = failed attempts so far of this phase
         return min(self.max_delay_s, self.delay_s * self.backoff ** (n - 1))
 
 
@@ -80,7 +92,7 @@ class State:
         self.data = json.loads(self.path.read_text()) if self.path.exists() else dict(created=time.strftime("%Y-%m-%dT%H:%M:%S"), wires={}, status="NEW")
 
     def wire(self, name):
-        return self.data["wires"].setdefault(name, dict(status="pending", phase="pick", attempts={}, history=[], resumes=0))
+        return self.data["wires"].setdefault(name, dict(status="pending", phase="pick", attempts={}, history=[], resumes=0, misses=0))
 
     def save(self):
         self.data["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -90,8 +102,8 @@ class State:
 
 
 class Task:
-    def __init__(self, wires, backend, run_dir, policy=None, sleep=time.sleep, log=print):
-        self.wires, self.be, self.dir = list(wires), backend, pathlib.Path(run_dir)
+    def __init__(self, wires, backend, run_dir, policy=None, sleep=time.sleep, log=print, rng=None):
+        self.wires, self.be, self.dir, self.rng = list(wires), backend, pathlib.Path(run_dir), rng or random.Random()
         self.policy, self.sleep, self._log = policy or Policy(), sleep, log
         self.dir.mkdir(parents=True, exist_ok=True)
         self.state = State(self.dir / "state.json")
@@ -102,7 +114,7 @@ class Task:
         with open(self.dir / "task.log", "a") as f:
             f.write(line + "\n")
 
-    # ---- one wire ----
+    # ---- one cable ----
     def _recover(self, w, holding):
         try:
             ok = bool(self.be.recover(w, holding))
@@ -113,11 +125,10 @@ class Task:
         return ok
 
     def run_wire(self, wire):
-        """Returns "done", "failed" or "stop" (arm state unknown: do not carry on)."""
+        """Returns "done", "failed", "absent" or "stop" (arm state unknown: do not carry on)."""
         st = self.state.wire(wire.name)
         st.update(status="running", phase="pick", attempts={})
-        holding = False
-        phase = "pick"
+        holding, prev, phase = False, {}, "pick"
         while phase:
             n = st["attempts"][phase] = st["attempts"].get(phase, 0) + 1
             if n > self.policy.max_attempts[phase]:
@@ -129,7 +140,7 @@ class Task:
             self.state.save()
             t0 = time.time()
             try:
-                res = self.be.run_stage(phase, wire, n, out)
+                res = self.be.run_stage(phase, wire, n, out, prev)
             except KeyboardInterrupt:
                 raise
             except Exception as e:
@@ -138,25 +149,30 @@ class Task:
             self.state.save()
             self.log("%s %s #%d -> %s %s" % (wire.name, phase, n, "OK" if res.ok else "FAILED(%s)" % res.kind, res.detail))
             if res.ok:
-                holding = holding or phase == "pick" and self._holds(res)
-                phase = NEXT[phase]
+                holding = holding or phase == "pick" and "PERCEPTION_ONLY" not in res.detail     # dry run picks nothing
+                prev, phase = res.data, NEXT[phase]
                 continue
+            if res.kind == "absent":
+                st["misses"] = st.get("misses", 0) + 1
+                st["status"] = "absent" if st["misses"] >= self.policy.absent_after else "searching"
+                return "absent"
+            if res.kind == "dropped":
+                holding, phase = False, "pick"
+                if not self._recover(wire, False):
+                    st["status"] = "stopped"
+                    return "stop"
+                continue
+            if res.kind == "released":
+                return self._give_up(wire, st, False, res.detail)
             if res.kind == "fatal":
                 return self._give_up(wire, st, holding, res.detail)
             if res.kind in ("transient", "unsafe") and not self._recover(wire, holding):
                 st["status"] = "stopped"
                 return "stop"
-            if phase == "insert":                       # cable still in the gripper: re-align rather than re-pick
-                st["attempts"]["align"] = 0
-                phase = "align"
             self.sleep(self.policy.delay(n))
         st["status"], st["phase"] = "done", "done"
         self.log("%s: DONE" % wire.name)
         return "done"
-
-    @staticmethod
-    def _holds(res):
-        return "PERCEPTION_ONLY" not in res.detail      # dry run: nothing was picked, so nothing to hand over
 
     def _give_up(self, wire, st, holding, why):
         st.update(status="failed", reason=why)
@@ -165,7 +181,7 @@ class Task:
             return "stop"
         return "failed"
 
-    # ---- all wires ----
+    # ---- all cables ----
     def run(self, resume=False):
         problems = self.be.preflight(self.wires)
         if problems:
@@ -177,33 +193,31 @@ class Task:
         self.state.data["status"] = "RUNNING"
         streak = 0
         try:
-            for wire in self.wires:
-                prev = self.state.data["wires"].get(wire.name)
-                if prev and prev["status"] in ("done", "failed"):
-                    self.log("%s: already %s, skipping" % (wire.name, prev["status"]))
-                    continue
-                if prev and resume:
-                    prev["resumes"] += 1         # in-flight wire: the cable may be anywhere, so it restarts at pick (the next pick homes + opens the gripper)
-                if self.state.data["status"] == "STOPPED":
+            if resume:
+                for w in self.state.data["wires"].values():
+                    w["resumes"] += w["status"] == "running"     # in flight: the cable may be anywhere, so it restarts at pick (the pick homes + opens the gripper)
+            while self.state.data["status"] == "RUNNING":
+                todo = [w for w in self.wires if self.state.data["wires"].get(w.name, {}).get("status") not in FINISHED]
+                if not todo:
                     break
+                wire = self.rng.choice(todo)
+                self.log("next cable: %s (random, not finished: %s)" % (wire.name, [w.name for w in todo]))
                 r = self.run_wire(wire)
                 self.state.save()
-                if r == "stop":
-                    self.state.data["status"] = "STOPPED"
-                    break
+                if r == "absent":
+                    continue
                 streak = 0 if r == "done" else streak + 1
-                if streak >= self.policy.max_consecutive_wire_failures:
-                    self.log("%d wires failed in a row: stopping (systemic problem?)" % streak)
+                if r == "stop" or streak >= self.policy.max_consecutive_wire_failures:
+                    self.log("arm state unknown: stopping" if r == "stop" else "%d cables failed in a row: stopping (systemic problem?)" % streak)
                     self.state.data["status"] = "STOPPED"
-                    break
         except KeyboardInterrupt:
             self.be.abort()
             self.state.data["status"] = "INTERRUPTED"
             self.log("interrupted: arm stopped, state saved; --resume to continue")
         finally:
-            ws = self.state.data["wires"]
             if self.state.data["status"] == "RUNNING":
-                self.state.data["status"] = "COMPLETE" if all(ws.get(w.name, {}).get("status") == "done" for w in self.wires) else "INCOMPLETE"
+                st = [self.state.data["wires"].get(w.name, {}).get("status") for w in self.wires]
+                self.state.data["status"] = "COMPLETE" if "done" in st and all(x in ("done", "absent") for x in st) else "INCOMPLETE"
             self.state.save()
             self.be.close()
         self.log("run %s: %s" % (self.state.data["status"], {k: v["status"] for k, v in self.state.data["wires"].items()}))

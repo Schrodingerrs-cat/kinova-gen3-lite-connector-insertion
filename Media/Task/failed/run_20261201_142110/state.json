@@ -1,0 +1,25 @@
+{
+ "created": "2026-12-01T14:21:12",
+ "wires": {
+  "power": {
+   "status": "running",
+   "phase": "pick",
+   "attempts": {
+    "pick": 2
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "unsafe",
+     "detail": "GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips",
+     "seconds": 96.5
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-01T14:23:08"
+}

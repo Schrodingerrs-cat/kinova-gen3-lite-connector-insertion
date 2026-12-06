@@ -1,0 +1,12 @@
+[15:23:09] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.114 m, table 0.246 m
+[15:25:38] usb_a insert #1 -> OK ADVANCED_TO_DEPTH advanced 5.2 mm, taught depth 5.9 mm (no seating sensor: this is not a verified insertion) [usb_a -> usb] (no seating sensor: not verified)
+[15:25:38] usb_a: DONE
+[15:26:30] aux pick #1 -> FAILED(perception) STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)
+[15:27:24] aux pick #2 -> FAILED(perception) STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)
+[15:28:22] aux pick #3 -> FAILED(perception) STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)
+[15:28:30] aux: pick out of attempts (3)
+[15:28:31] recover (empty gripper) -> OK
+[15:29:35] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.112 m, table 0.248 m
+[15:32:39] power insert #1 -> FAILED(transient) STOPPED ExternalShutdownException [power -> power]
+[15:33:02] interrupted: arm stopped, state saved; --resume to continue
+[15:33:02] run INTERRUPTED: {'usb_a': 'done', 'aux': 'failed', 'power': 'running'}

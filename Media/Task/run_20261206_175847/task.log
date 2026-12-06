@@ -1,0 +1,13 @@
+[17:58:48] next cable: usb_a (random, not finished: ['usb_a', 'aux', 'power'])
+[17:59:55] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.112 m, table 0.249 m
+[18:01:02] usb_a insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([3.5, -3.9], np.float64(-0.4)); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)
+[18:01:02] usb_a: DONE
+[18:01:02] next cable: power (random, not finished: ['aux', 'power'])
+[18:02:10] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.247 m
+[18:03:11] power insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([8.0, -23.9], 0.0); no seating sensor, not a verified insertion [power -> power] (no seating sensor: not verified)
+[18:03:11] power: DONE
+[18:03:11] next cable: aux (random, not finished: ['aux'])
+[18:04:23] aux pick #1 -> OK GRASP_REPORTED_HELD: NOT confirmed by either check (finger check: no, wrist camera: no); fingers stopped at ~0.4 mm; camera depth between the tips 0.209 m, table 0.245 m
+[18:05:40] aux insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-22.2, 3.6], -1.1); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)
+[18:05:40] aux: DONE
+[18:05:40] run COMPLETE: {'usb_a': 'done', 'power': 'done', 'aux': 'done'}

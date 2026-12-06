@@ -1,0 +1,20 @@
+{
+ "connectors": [
+  {
+   "connector": "usb_a",
+   "folder": "01_usb_a",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.111 m, table 0.254 m",
+   "picked": true
+  },
+  {
+   "connector": "aux",
+   "folder": "02_aux",
+   "outcome": "GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips",
+   "picked": false
+  }
+ ],
+ "not_run": [
+  "power"
+ ],
+ "between": "pause"
+}

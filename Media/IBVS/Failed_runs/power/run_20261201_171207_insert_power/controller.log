@@ -1,0 +1,8 @@
+1796163128.458562 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [61.5, -91.2, 131.5, -22.3, 112.6, -50.3] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 75 mm, farthest reach 383 mm, 74 samples, collision-free: True
+duration 9.0 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.1, -82.05, 134.23, -49.19, 122.42, -66.78] | max error to target 0.10 deg
+1796163138.596310 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+CAMERA NOT DELIVERING: no colour frames on /camera/camera/color/image_raw within 6 s (camera running?). The camera stalled or was lost (check Code/Grasp/logs/camera.log, replug the D405, restart run_ros.sh).

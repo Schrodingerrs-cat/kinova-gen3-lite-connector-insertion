@@ -1,0 +1,34 @@
+{
+ "created": "2026-12-01T20:21:06",
+ "wires": {
+  "usb_a": {
+   "status": "running",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 2
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.107 m, table 0.247 m",
+     "seconds": 69.3
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "perception",
+     "detail": "STOPPED marker 12 lost: frames arrive but marker 12 is not in them (seen ids: [11]) [usb_a -> usb]",
+     "seconds": 85.1
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INCOMPLETE",
+ "updated": "2026-12-01T20:23:49"
+}

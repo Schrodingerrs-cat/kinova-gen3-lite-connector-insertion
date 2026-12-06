@@ -1,0 +1,7 @@
+[   8.9 s] home -> OK: at home (was 207 deg away)
+[  10.1 s] open_gripper -> OK: gripper already open (0.000 rad)
+[  62.8 s] color_scan -> OK: cable at [256. -30.] mm from the point cloud; 3 views over it, frames in 20261127_175155
+[  63.7 s] color_grasp -> OK: cloud mode (search ON, faces larger, extents from sticker): sticker 18.8 x 8.8 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 18.8 mm wide, TCP (224.4, 35.0, -64.5) mm, jaw (1.00, 0.01), opening 32.8 mm (run 20261127_175210)
+[  63.9 s] allow_grasp -> OK: grasp motion ENABLED (needs dry_run:=false too)
+[  64.1 s] execute -> FAILED: no candidate passed the motion check: candidate 0 (0 mm, flip +1): pre-grasp: no near-current IK (or below the table); candidate 1 (0 mm, flip -1): descent ends below the table floor; candidate 2 (0 mm, flip +1): descent ends below the table floor; candidate 3 (0 mm, flip -1): descent ends below the table floor
+[  64.3 s] outcome: GRASP_FAILED: no candidate passed the motion check: candidate 0 (0 mm, flip +1): pre-grasp: no near-current IK (or below the table); candidate 1 (0 mm, flip -1): descent ends below the table floor; candidate 2 (0 mm, flip +1): descent ends below the table floor; candidate 3 (0 mm, flip -1): descent ends below the table floor

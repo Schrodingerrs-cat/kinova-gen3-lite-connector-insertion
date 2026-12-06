@@ -1,0 +1,11 @@
+[16:01:55] next cable: power (random, not finished: ['usb_a', 'aux', 'power'])
+[16:03:08] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.247 m
+[16:04:29] power insert #1 -> FAILED(perception) NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([3.2, -25.7], -6.0); no seating sensor, not a verified insertion [power -> power]
+[16:04:40] power insert #2 -> FAILED(dropped) wrist camera: nothing between the tips: depth between the fingertips 0.416 m, table in the lower corners 0.410 m (rule: tips < 0.20 m and table - tips > 0.08 m)
+[16:04:40] recover (empty gripper) -> OK
+[16:05:17] power pick #2 -> FAILED(absent) no power sticker on the table: no sticker-sized colour marker above the table in the merged scan 20261206_160442 (marker clusters: [] points; larger th
+[16:05:17] next cable: usb_a (random, not finished: ['usb_a', 'aux'])
+[16:06:23] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.111 m, table 0.249 m
+[16:14:23] usb_a insert #1 -> FAILED(transient) STOPPED arm trajectory timed out [usb_a -> usb]
+[16:16:31] interrupted: arm stopped, state saved; --resume to continue
+[16:16:31] run INTERRUPTED: {'power': 'absent', 'usb_a': 'running'}

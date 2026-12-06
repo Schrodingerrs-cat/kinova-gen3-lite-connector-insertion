@@ -1,0 +1,11 @@
+# Copied from the real setup (Code/IBVS/config/insertion_refs.yaml, Code/Grasp/config/grasp.yaml, Code/IBVS/config/ibvs.yaml, Media/IBVS runs of 2026-11-27)
+K: {fx: 435.03948974609375, fy: 434.42132568359375, cx: 426.5322265625, cy: 238.1904296875, W: 848, H: 480}
+marker_side_m: 0.030
+hand_eye: {xyz: [-0.0080293, -0.0495603, -0.0909769], quat_xyzw: [0.0097493, -0.0046708, -0.0127007, 0.9998609]}   # tool_frame -> camera optical frame
+tool_in_ee: {z: 0.130, yaw_deg: 90}        # URDF tool_frame
+q_pre_deg: [36.1993, -81.9997, 134.2784, -49.1608, 122.4039, -66.7142]
+wires:
+  aux:   {connector: jack, marker_id: 11, pre: {c: [395, 203], side: 42}, insert: {c: [457, 252], side: 103}, nudge_px: [0, 20], plug_x: 467,   seated: {c: [478.8, 269.8], side: 104.0}, start_marker: {c: [420.0, 231.5], side: 44.5}}
+  usb:   {connector: usb,  marker_id: 12, pre: {c: [384, 207], side: 43}, insert: {c: [474.0, 292.0], side: 98.0}, nudge_px: [0, 0], plug_x: 471.9, seated: {c: [458.8, 272.5], side: 102.3}, start_marker: {c: [571.2, 230.2], side: 44.5}}
+  power: {connector: ac,   marker_id: 10, pre: {c: [409, 225], side: 38}, insert: {c: [452.8, 253.0], side: 95.3}, nudge_px: [0, 0], plug_x: 465.3, seated: null, start_marker: {c: [343.0, 231.8], side: 44.25}}
+control: {speed_m_s: 0.03, tol_px: 9.0, tol_side_px: 4.0, align_m: 0.015, final_m: 0.015, push_piece_m: 0.002, push_speed_m_s: 0.005, retreat_m: 0.003, ring_m: 0.002, search_radius_m: 0.004}

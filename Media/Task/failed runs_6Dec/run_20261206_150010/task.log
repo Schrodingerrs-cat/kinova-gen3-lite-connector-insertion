@@ -1,0 +1,14 @@
+[15:00:48] usb_a pick #1 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[15:00:49] recover (empty gripper) -> OK
+[15:01:25] usb_a pick #2 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[15:01:27] recover (empty gripper) -> OK
+[15:02:04] usb_a pick #3 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[15:02:05] recover (empty gripper) -> OK
+[15:02:13] usb_a: pick out of attempts (3)
+[15:02:13] recover (empty gripper) -> OK
+[15:03:26] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.115 m, table 0.247 m
+[15:05:01] aux insert #1 -> FAILED(transient) NO_METRICS  [aux -> aux]
+[15:05:24] recover (holding wire) -> OK
+[15:06:37] aux insert #2 -> FAILED(transient) NO_METRICS  [aux -> aux]
+[15:06:42] interrupted: arm stopped, state saved; --resume to continue
+[15:06:42] run INTERRUPTED: {'usb_a': 'failed', 'aux': 'running'}

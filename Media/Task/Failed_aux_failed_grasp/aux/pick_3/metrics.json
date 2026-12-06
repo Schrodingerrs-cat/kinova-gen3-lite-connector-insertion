@@ -1,0 +1,30 @@
+{
+ "started": "2026-12-01T15:27:28",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 1.6,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.033 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 50.5,
+   "message": "cable at [255. -36.] mm from the point cloud; 3 views over it, frames in 20261201_152807"
+  },
+  "color_grasp": {
+   "ok": false,
+   "seconds": 0.2,
+   "message": "no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)"
+  }
+ },
+ "outcome": "STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)",
+ "seconds_total": 53.6
+}

@@ -1,0 +1,43 @@
+1796596541.877984 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [27.8, -78.2, 134.9, -59.8, 122.6, -73.4] 
+target home deg: [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+route: lowest point 103 mm, farthest reach 499 mm, 355 samples, collision-free: True
+duration 17.8 s at speed scale 7.5
+result: Goal successfully reached! | final joints deg: [2.73, -3.16, 93.52, -88.53, -87.68, -82.63] | max error to target 0.29 deg
+1796596561.276304 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [3.0, -3.2, 93.5, -88.5, -87.7, -82.6] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 467 mm, 366 samples, collision-free: True
+duration 18.4 s at speed scale 7.5
+result: Goal successfully reached! | final joints deg: [36.2, -82.45, 134.17, -49.25, 122.18, -66.73] | max error to target 0.45 deg
+1796596581.354275 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+WARNING: fingertips not found (0 of 15 frames): insertion goal not adjusted for the plug position
+WARNING: no plug tip from the depth camera (start the camera with depth: CAMERA_ARGS="align_depth.enable:=true pointcloud.enable:=false" ./run_ros.sh): goals not adjusted for the grasp
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/aux/run_20261206_173541_insert_aux
+webcam not recorded (/dev/video8 not found or off)
+references: pre-insertion ([395, 203], 42) -> entrance ([457.0, 272.0], 103.0) -> seated ([478.8, 269.8], 104.0) (marker centre px, side px)
+pre-insertion: marker 45 px, still 52.8 mm to go, camera-frame offset (mm) [ 45.9  19.4 -17.5], tool height 119 mm
+pre-insertion: marker 44 px, still 48.1 mm to go, camera-frame offset (mm) [ 42.3  16.5 -15.8], tool height 116 mm
+pre-insertion: marker 43 px, still 11.5 mm to go, camera-frame offset (mm) [ 9.3  3.6 -5.6], tool height 103 mm
+pre-insertion: marker 42 px, still 2.5 mm to go, camera-frame offset (mm) [ 1.5 -0.9  1.8], tool height 98 mm
+insertion: marker 42 px, still 193.5 mm to go, camera-frame offset (mm) [-30.8 -36.2 187.6], tool height 98 mm
+insertion: marker 42 px, still 191.5 mm to go, camera-frame offset (mm) [-29.9 -35.9 185.7], tool height 99 mm
+insertion: marker 42 px, still 185.5 mm to go, camera-frame offset (mm) [-16.  -19.6 183.7], tool height 115 mm
+insertion: marker 42 px, still 185.7 mm to go, camera-frame offset (mm) [  0.4  -2.6 185.7], tool height 131 mm
+insertion: marker 42 px, still 183.9 mm to go, camera-frame offset (mm) [  0.2  -1.9 183.9], tool height 132 mm
+insertion: marker 42 px, still 182.0 mm to go, camera-frame offset (mm) [  1.   -1.3 182. ], tool height 133 mm
+insertion: marker 44 px, still 168.1 mm to go, camera-frame offset (mm) [  2.1  -2.9 168.1], tool height 133 mm
+insertion: marker 48 px, still 145.1 mm to go, camera-frame offset (mm) [ 1.600e+00 -1.000e-01  1.451e+02], tool height 135 mm
+insertion: marker 54 px, still 113.7 mm to go, camera-frame offset (mm) [  1.5   0.3 113.7], tool height 136 mm
+insertion: marker 66 px, still 71.0 mm to go, camera-frame offset (mm) [ 0.2  0.7 71. ], tool height 138 mm
+insertion: marker 85 px, still 26.3 mm to go, camera-frame offset (mm) [-1.1 -0.5 26.3], tool height 138 mm
+insertion: marker 85 px, still 26.5 mm to go, camera-frame offset (mm) [-1.8 -1.7 26.3], tool height 137 mm
+insertion: marker 86 px, still 26.0 mm to go, camera-frame offset (mm) [-1.3 -2.4 25.9], tool height 137 mm
+insertion: marker 88 px, still 21.3 mm to go, camera-frame offset (mm) [ 0.7 -2.8 21.1], tool height 137 mm
+insertion: marker 95 px, still 11.6 mm to go, camera-frame offset (mm) [ 0.1 -2.2 11.3], tool height 137 mm
+at the socket entrance (aux)
+seated: marker 98 px, still 7.7 mm to go, camera-frame offset (mm) [0.5 0.5 7.7], tool height 138 mm
+seated: marker 104 px, still 1.1 mm to go, camera-frame offset (mm) [ 0.7 -0.8 -0.3], tool height 137 mm
+REACHED_SEATED_VIEW: marker minus seated reference (centre px, side px): ([-24.1, -11.2], 0.6); no seating sensor, not a verified insertion
+opening the gripper
+backing off 150 mm

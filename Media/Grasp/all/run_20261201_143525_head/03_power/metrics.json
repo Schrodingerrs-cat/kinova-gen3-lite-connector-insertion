@@ -1,0 +1,40 @@
+{
+ "started": "2026-12-01T14:38:50",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 7.6,
+   "message": "at home (was 178 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (0.000 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 54.7,
+   "message": "cable at [277. -15.] mm from the point cloud; 3 views over it, frames in 20261201_143939"
+  },
+  "color_grasp": {
+   "ok": true,
+   "seconds": 0.8,
+   "message": "cloud mode (search ON, faces larger, extents from sticker): sticker 2.7 x 2.3 mm; 6 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 2.7 mm wide, TCP (280.7, -6.7, -7.0) mm, jaw (-0.05, 1.00), opening 26.3 mm (run 20261201_143954)"
+  },
+  "allow_grasp": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "grasp motion ENABLED (needs dry_run:=false too)"
+  },
+  "execute": {
+   "ok": false,
+   "seconds": 16.3,
+   "message": "grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips"
+  }
+ },
+ "outcome": "GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips",
+ "seconds_total": 81.1
+}

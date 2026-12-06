@@ -1,7 +1,10 @@
-"""Real backend: Grasp pipeline (Pipeline.run_one), IBVS runner (subprocess), straight-line insertion. Needs the stack from Grasp/run_ros.sh dry_run:=false."""
+"""Real backend. pick = Grasp Pipeline.run_one (scan + grasp one cable). insert = IBVS run_insert.sh for the wire of THAT cable (home -> post-grasp -> servo -> push -> release -> back off).
+Needs Grasp/run_ros.sh dry_run:=false (driver, camera, MoveIt, grasp node)."""
 import json
+import os
 import pathlib
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -10,9 +13,8 @@ import time
 import numpy as np
 import rclpy
 import yaml
-from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import Image
 
+import watch
 from core import Backend, StageResult
 
 CODE = pathlib.Path(__file__).resolve().parents[1]
@@ -20,149 +22,111 @@ sys.path.insert(0, str(CODE / "Grasp" / "ros2_iface"))
 sys.path.insert(0, str(CODE / "Grasp"))
 import pipeline  # noqa: E402
 import run_pipeline  # noqa: E402
-from housing_grasp import connectors, strip_config  # noqa: E402
+from housing_grasp import cables  # noqa: E402
 from robot_ros import Robot  # noqa: E402
 
-IBVS_OK = ("CONVERGED", "ALREADY_ALIGNED", "PREVIEW")
+IBVS_RUNS = CODE.parent / "Media" / "IBVS"
+INSERTED = ("REACHED_SEATED_VIEW", "ADVANCED_TO_DEPTH")      # IBVS outcomes where the plug went in and was released
+NO_STICKER = re.compile(r"no sticker-sized colour marker|no \w+ marker pixels", re.I)      # grasp_node.color_target: nothing of the cable's colour above the table
 LOST = re.compile(r"marker|tracking|visible|lost", re.I)
-CAMERAS = dict(   # Grasp reads /camera/camera, IBVS reads /eih_cam: one device, so swap the driver between stages
-    grasp=("/camera/camera/color/image_raw", ["align_depth.enable:=true", "pointcloud.enable:=true"]),
-    ibvs=("/eih_cam/color/image_raw", ["align_depth.enable:=true", "camera_name:=eih_cam", "camera_namespace:=/", "tf_prefix:=eih_cam",
-                                       "depth_module.color_profile:=848x480x30", "depth_module.depth_profile:=848x480x30"]))
-
-
-class Camera:
-    def __init__(self, robot, log_dir):
-        self.log_dir, self.proc, self.frames = log_dir, None, {}
-        for name, (topic, _) in CAMERAS.items():
-            self.frames[name] = 0
-            robot.create_subscription(Image, topic, lambda m, n=name: self.frames.__setitem__(n, self.frames[n] + 1), qos_profile_sensor_data)
-
-    def streaming(self, name):
-        n = self.frames[name]
-        time.sleep(1.5)
-        return self.frames[name] > n
-
-    def use(self, name):
-        if self.streaming(name):
-            return
-        for pat in ("rs_launch.py", "realsense2_camera_node"):
-            subprocess.run(["pkill", "-f", pat])
-        time.sleep(3)
-        log = open(self.log_dir / ("camera_%s.log" % name), "a")
-        self.proc = subprocess.Popen(["ros2", "launch", "realsense2_camera", "rs_launch.py", *CAMERAS[name][1]], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        end = time.time() + 40
-        while time.time() < end:
-            if self.streaming(name):
-                return
-        raise RuntimeError("camera %s did not start, see camera_%s.log" % (name, name))
-
-    def close(self):
-        if self.proc:
-            self.proc.send_signal(signal.SIGINT)
 
 
 class RosBackend(Backend):
-    def __init__(self, cfg, live, run_dir):
-        self.cfg, self.live, self.dir = cfg, live, pathlib.Path(run_dir)
+    def __init__(self, cfg, live):
+        self.cfg, self.live = cfg, live
+        self.wire_of = cfg["wire_of"]       # grasp cable name -> IBVS wire name
         self.home = (np.array(yaml.safe_load(open(CODE / "Grasp/config/grasp.yaml"))["scan"]["home_joints_deg"]) + 180) % 360 - 180
         rclpy.init()
         self.robot = Robot("harness", background=True)
         if not self.robot.wait_ready(10):
             sys.exit("no driver / controller")
         self.io = run_pipeline.RosIo(self.robot)
-        self.cam = Camera(self.robot, self.dir)
-        self.ibvs_proc = None
+        self.proc = None
 
     def preflight(self, wires):
         bad = []
-        goals = yaml.safe_load(open(CODE / "IBVS/config/taught_goals.yaml")) or {}
-        goals = goals.get("goals", goals)
-        ins = self.cfg["insert"]
-        if self.live and (ins.get("depth_m") is None or ins.get("axis_tool") is None):
-            bad.append("insert.depth_m / axis_tool not measured (null): live insertion blocked")
+        refs = yaml.safe_load(open(CODE / "IBVS/config/insertion_refs.yaml"))["wires"]
+        loader = cables
         for w in wires:
-            if w.socket not in goals:
-                bad.append("no taught IBVS goal for socket '%s' (run IBVS/run_teach_goal.sh --socket %s)" % (w.socket, w.socket))
             try:
-                (strip_config if self.cfg["pick"]["modes"][0] == "strip" else connectors).load(w.name)
+                loader.load(w.name)
             except (KeyError, ValueError) as e:
-                bad.append("connector %s: %s" % (w.name, e.args[0] if e.args else e))
+                bad.append("cable %s: %s" % (w.name, e.args[0] if e.args else e))
+            ibvs = self.wire_of.get(w.name)
+            if ibvs not in refs:
+                bad.append("cable %s has no IBVS wire (wire_of -> %s, known: %s)" % (w.name, ibvs, sorted(refs)))
+            elif self.live and not ({"seated", "seated_mm"} & set(refs[ibvs])):
+                bad.append("IBVS wire %s has no taught seated reference (insertion_refs.yaml)" % ibvs)
         return bad
 
-    # ---- stages ----
-    def run_stage(self, phase, wire, attempt, out):
-        return getattr(self, "_" + phase)(wire, attempt, out)
+    def run_stage(self, phase, wire, attempt, out, prev):
+        return getattr(self, "_" + phase)(wire, attempt, out, prev)
 
-    def _pick(self, wire, attempt, out):
-        modes = self.cfg["pick"]["modes"]
-        mode = modes[(attempt - 1) % len(modes)]       # next attempt tries the next perception mode
-        self.cam.use("grasp")
-        opts = pipeline.Options(out, self.live, False, mode, (wire.name,), (wire.hint,) if wire.hint else ())
-        r = pipeline.Pipeline(opts, self.io, self.home, run_pipeline.WORK, run_pipeline.ROOT).run_one(out, wire.name, wire.hint or None)
-        detail = "%s [%s]" % (r.outcome, mode)
+    def _pick(self, wire, attempt, out, prev):
+        opts = pipeline.Options(out, self.live, False, self.cfg["pick"]["mode"], (wire.name,))
+        r = pipeline.Pipeline(opts, self.io, self.home, run_pipeline.WORK, run_pipeline.ROOT).run_one(out, wire.name)
         if r.outcome.startswith(run_pipeline.OK_OUTCOMES):
-            return StageResult.good(detail)
+            return StageResult(True, r.outcome, data=dict(cable=wire.name))
+        if self.live and "dry run" in r.outcome:      # node not started with dry_run:=false: retrying cannot help
+            return StageResult.bad("fatal", r.outcome)
+        scan = json.loads((out / "metrics.json").read_text())["stages"].get("color_scan", {}) if (out / "metrics.json").exists() else {}
+        if not scan.get("ok", True) and NO_STICKER.search(scan.get("message", "")):
+            return StageResult.bad("absent", "no %s sticker on the table: %s" % (wire.name, scan["message"][:120]))
         kind = "perception" if r.outcome.startswith("STOPPED_BEFORE_GRASP") else "unsafe" if r.outcome.startswith("GRASP_FAILED") else "transient"
-        return StageResult.bad(kind, detail)
+        return StageResult.bad(kind, r.outcome)
 
-    def _align(self, wire, attempt, out):
-        self.cam.use("ibvs")
-        a = self.cfg["align"]
-        cmd = ["bash", str(CODE / "IBVS/run_joint2_priority.sh"), "--socket", wire.socket, *a.get("extra_args", [])]
-        if self.live:
-            cmd += ["--live", "--home-first"]
-        log = open(out / "ibvs.log", "w")
-        self.ibvs_proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        end = time.time() + a["timeout_s"]
-        while self.ibvs_proc.poll() is None and time.time() < end:
-            time.sleep(1)
-        if self.ibvs_proc.poll() is None:
-            self.ibvs_proc.send_signal(signal.SIGINT)
-            time.sleep(15)
-            self.ibvs_proc.poll() is None and self.ibvs_proc.kill()
-            return StageResult.bad("transient", "IBVS timeout %d s" % a["timeout_s"])
-        m = re.findall(r"Run evidence: (\S+)", open(out / "ibvs.log").read())
-        summary = json.loads((pathlib.Path(m[-1]) / "summary.json").read_text()) if m else {}
-        (out / "ibvs_run.txt").write_text(m[-1] + "\n" if m else "")
-        status = summary.get("status", "NO_SUMMARY")
-        if status in IBVS_OK:
-            return StageResult.good(status)
-        text = "%s %s" % (status, summary.get("error", ""))
-        return StageResult.bad("fatal" if status == "INTERRUPTED" else "perception" if LOST.search(text) else "transient", text.strip())
-
-    def _insert(self, wire, attempt, out):
-        ins, r = self.cfg["insert"], self.robot
-        T0 = r.tool_matrix()
-        push = np.eye(4)
-        push[:3, 3] = np.array(ins["axis_tool"], float) * (ins["depth_m"] or 0.0)
-        pts = r.line_path(T0 @ push)
-        if pts is None:
-            return StageResult.bad("transient", "insertion line not feasible")
+    def _insert(self, wire, attempt, out, prev):
+        ibvs = self.wire_of[prev["cable"]]      # insert what the grasp reported holding
         if not self.live:
-            return StageResult.good("PLAN_CHECKED_ONLY: line feasible, not moved")
-        r.send_line(pts, max(1.5, ins["depth_m"] / ins["speed_mps"]))
-        r.gripper(0.0)
-        back = np.eye(4)
-        back[:3, 3] = -np.array(ins["axis_tool"], float) * ins["retreat_m"]
-        out_pts = r.line_path(r.tool_matrix() @ back)
-        if out_pts is None:
-            return StageResult.bad("unsafe", "retreat line not feasible after release")
-        r.send_line(out_pts, 3.0)
-        return StageResult.good("INSERTED_UNVERIFIED: no seating sensor yet")
+            return StageResult.good("DRY: would insert %s (grasped %s)" % (ibvs, prev["cable"]))
+        ins = self.cfg["insert"]
+        if ins.get("verify_hold", True):                         # wrist camera: is the plug between the fingertips? (never run IBVS with an empty gripper)
+            if not self.io.call("home", 120)[0]:
+                return StageResult.bad("transient", "could not go home for the hold check")
+            msg = self.io.call("hold_check", 30)[1]
+            (out / "hold_check.txt").write_text(msg + "\n")
+            if "OBJECT IN HAND" not in msg:
+                return StageResult.bad("dropped", "wrist camera: " + msg)
+        before = set(IBVS_RUNS.glob("%s/run_*_insert_%s" % (ibvs, ibvs)))
+        cmd = ["bash", str(CODE / "IBVS/run_insert.sh"), ibvs, "--via-home", *self.cfg["insert"].get("extra_args", [])]
+        self.proc = subprocess.Popen(cmd, stdout=open(out / "ibvs.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+        end, jam = time.time() + ins["timeout_s"], False
+        while self.proc.poll() is None and time.time() < end and not jam:
+            time.sleep(1)
+            run = sorted(set(IBVS_RUNS.glob("%s/run_*_insert_%s" % (ibvs, ibvs))) - before)
+            jam = bool(run) and watch.stalled(run[-1] / "trajectory.csv", ins["stall_s"], ins["stall_mm"])
+        timed_out = self.proc.poll() is None
+        if timed_out:
+            self.abort()
+        new = sorted(set(IBVS_RUNS.glob("%s/run_*_insert_%s" % (ibvs, ibvs))) - before)
+        m = json.loads((new[-1] / "metrics.json").read_text()) if new and (new[-1] / "metrics.json").exists() else {}
+        if new:
+            shutil.copytree(new[-1], out / "ibvs_run", dirs_exist_ok=True)      # servo.mp4, plots, trajectory, metrics of the IBVS run
+        if jam:
+            return StageResult.bad("transient", "IBVS jammed: distance to goal flat for %d s, stopped it (plug held at the socket?)" % ins["stall_s"])
+        if timed_out:
+            return StageResult.bad("transient", "IBVS timeout %d s" % ins["timeout_s"])
+        outcome, text = m.get("outcome", "NO_METRICS"), "%s %s [%s -> %s]" % (m.get("outcome", "NO_METRICS"), m.get("message", ""), prev["cable"], ibvs)
+        if outcome in INSERTED:
+            home = self.io.call("home", 120)       # back to home before the next cable
+            return StageResult.good(text + ("" if home[0] else " | home failed: " + home[1]) + " (no seating sensor: not verified)")
+        if "opening the gripper" in (out / "ibvs.log").read_text():          # IBVS let go: the plug is not in the gripper any more
+            return StageResult.bad("released", text + ": IBVS already released the plug, not retried")
+        if outcome == "COMPLETED_AT_ENTRANCE":
+            return StageResult.bad("fatal", text + ": no seated reference taught, plug not pushed in")
+        return StageResult.bad("perception" if LOST.search(text) else "transient", text)
 
-    # ---- recovery ----
     def recover(self, wire, holding):
         if holding and self.live:
             self.io.ask("Holding %s. Take it out of the gripper, press Enter: " % wire.name)
-        self.cam.use("grasp")
-        ok = self.io.call("home", 120)[0]
-        return ok and self.io.call("open_gripper", 60)[0]
+        return self.io.call("home", 120)[0] and self.io.call("open_gripper", 60)[0]
 
     def abort(self):
+        """Ctrl-C the whole IBVS process group (run_insert.sh and the servo under it) so the servo's own handler can release and back off."""
         self.robot.stop()
-        if self.ibvs_proc and self.ibvs_proc.poll() is None:
-            self.ibvs_proc.send_signal(signal.SIGINT)
-
-    def close(self):
-        self.cam.close()
+        if self.proc and self.proc.poll() is None:
+            os.killpg(self.proc.pid, signal.SIGINT)
+            try:
+                self.proc.wait(15)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.proc.pid, signal.SIGKILL)

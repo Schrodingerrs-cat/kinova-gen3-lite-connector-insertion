@@ -1,0 +1,30 @@
+{
+ "started": "2026-11-27T17:17:39",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 8.8,
+   "message": "at home (was 209 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.000 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 45.1,
+   "message": "cable at [256. -31.] mm from the point cloud; 3 views over it, frames in 20261127_171825"
+  },
+  "color_grasp": {
+   "ok": false,
+   "seconds": 0.4,
+   "message": "close view 0: only 0 marker points (need 15): camera not over the sticker?"
+  }
+ },
+ "outcome": "STOPPED_BEFORE_GRASP: close view 0: only 0 marker points (need 15): camera not over the sticker?",
+ "seconds_total": 55.7
+}

@@ -1,0 +1,96 @@
+{
+ "created": "2026-12-01T15:21:58",
+ "wires": {
+  "usb_a": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.114 m, table 0.246 m",
+     "seconds": 71.3
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "ADVANCED_TO_DEPTH advanced 5.2 mm, taught depth 5.9 mm (no seating sensor: this is not a verified insertion) [usb_a -> usb] (no seating sensor: not verified)",
+     "seconds": 149.2
+    }
+   ],
+   "resumes": 0
+  },
+  "aux": {
+   "status": "failed",
+   "phase": "pick",
+   "attempts": {
+    "pick": 4
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "perception",
+     "detail": "STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)",
+     "seconds": 52.2
+    },
+    {
+     "phase": "pick",
+     "attempt": 2,
+     "ok": false,
+     "kind": "perception",
+     "detail": "STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)",
+     "seconds": 52.0
+    },
+    {
+     "phase": "pick",
+     "attempt": 3,
+     "ok": false,
+     "kind": "perception",
+     "detail": "STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)",
+     "seconds": 53.8
+    }
+   ],
+   "resumes": 0,
+   "reason": "pick out of attempts"
+  },
+  "power": {
+   "status": "running",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.112 m, table 0.248 m",
+     "seconds": 64.5
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "STOPPED ExternalShutdownException [power -> power]",
+     "seconds": 184.2
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-01T15:33:02"
+}

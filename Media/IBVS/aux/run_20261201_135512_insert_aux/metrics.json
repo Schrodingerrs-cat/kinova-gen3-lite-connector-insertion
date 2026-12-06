@@ -1,0 +1,7 @@
+{
+  "outcome": "ADVANCED_TO_DEPTH",
+  "message": "advanced 3.4 mm, taught depth 1.5 mm (no seating sensor: this is not a verified insertion)",
+  "duration_s": 23.7,
+  "observations": 177,
+  "final_distance_to_go_mm": 2.5
+}

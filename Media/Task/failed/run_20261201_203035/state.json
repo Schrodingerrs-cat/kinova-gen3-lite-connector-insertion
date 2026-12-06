@@ -1,0 +1,68 @@
+{
+ "created": "2026-12-01T20:30:36",
+ "wires": {
+  "usb_a": {
+   "status": "failed",
+   "phase": "pick",
+   "attempts": {
+    "pick": 4
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+     "seconds": 1.4
+    },
+    {
+     "phase": "pick",
+     "attempt": 2,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+     "seconds": 1.4
+    },
+    {
+     "phase": "pick",
+     "attempt": 3,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+     "seconds": 1.3
+    }
+   ],
+   "resumes": 0,
+   "reason": "pick out of attempts"
+  },
+  "aux": {
+   "status": "running",
+   "phase": "pick",
+   "attempts": {
+    "pick": 2
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+     "seconds": 1.4
+    },
+    {
+     "phase": "pick",
+     "attempt": 2,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+     "seconds": 1.3
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-01T20:31:01"
+}

@@ -1,0 +1,15 @@
+{
+ "started": "2026-12-06T15:42:01",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": false,
+   "seconds": 1.4,
+   "message": "arm stopped short (fault=False, largest joint error 175.5 deg): not continuing"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: arm is still 175.5 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+ "seconds_total": 2.5
+}

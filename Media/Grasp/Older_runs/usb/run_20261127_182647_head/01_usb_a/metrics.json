@@ -1,0 +1,15 @@
+{
+ "started": "2026-11-27T18:26:48",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "usb_a",
+ "stages": {
+  "home": {
+   "ok": false,
+   "seconds": 0.2,
+   "message": "arm is in fault: clear it (web app, or /fault_controller/reset_fault), then restart the driver if it still refuses"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: arm is still 180.4 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose",
+ "seconds_total": 1.3
+}

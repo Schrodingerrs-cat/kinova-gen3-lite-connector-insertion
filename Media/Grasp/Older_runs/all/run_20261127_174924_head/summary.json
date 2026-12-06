@@ -1,0 +1,20 @@
+{
+ "connectors": [
+  {
+   "connector": "usb_a",
+   "folder": "01_usb_a",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.095 m, table 0.250 m",
+   "picked": true
+  },
+  {
+   "connector": "aux",
+   "folder": "02_aux",
+   "outcome": "GRASP_FAILED: no candidate passed the motion check: candidate 0 (0 mm, flip +1): pre-grasp: no near-current IK (or below the table); candidate 1 (0 mm, flip -1): descent ends below the table floor; candidate 2 (0 mm, flip +1): descent ends below the table floor; candidate 3 (0 mm, flip -1): descent ends below the table floor",
+   "picked": false
+  }
+ ],
+ "not_run": [
+  "power"
+ ],
+ "between": "pause"
+}

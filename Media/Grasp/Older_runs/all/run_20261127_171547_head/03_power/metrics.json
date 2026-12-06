@@ -1,0 +1,30 @@
+{
+ "started": "2026-11-27T17:18:35",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.000 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 45.3,
+   "message": "cable at [256.  23.] mm from the point cloud; 3 views over it, frames in 20261127_171912"
+  },
+  "color_grasp": {
+   "ok": false,
+   "seconds": 0.2,
+   "message": "close view 0: head cloud has only 57 points (need 100)"
+  }
+ },
+ "outcome": "STOPPED_BEFORE_GRASP: close view 0: head cloud has only 57 points (need 100)",
+ "seconds_total": 47.1
+}

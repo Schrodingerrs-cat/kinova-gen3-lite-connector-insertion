@@ -1,0 +1,31 @@
+# HEAD MODE (run_pipeline.py --mode head --connector NAME): no scan. The sticker colour tells which cable is which (user, 2026-11-27):
+# usb_a = green, aux = pink, power = blue. Scan (point cloud) -> the cluster of that colour is the cable's location -> 3 quick translation-only views over it -> head-mode grasp search -> grasp.
+# Colours are OpenCV HSV (hue 0-179). Green and blue are close in hue (teal 95, blue tape 101): keep their ranges apart; check with tools/colour_check.py.
+views:                          # the 3 close views over the located cable, aimed at its sticker: az = base-frame direction the camera sits at (90 / 270 = the two sides along the crib), tilt from straight down
+  list:
+    - {az_deg: 0, tilt_deg: 0}
+    - {az_deg: 90, tilt_deg: 30}
+    - {az_deg: 270, tilt_deg: 30}
+  distance_m: 0.20
+  tip_clear_mm: 35              # fingertips at least this far above the sticker height in every view (the camera sits ~126 mm behind them)
+  settle_s: 0.4
+  frames: 5
+
+search:                         # merged over head mode's color_marker settings for this flow (cloud mode's plan: the coloured pixels only)
+  min_marker_points: 15         # per close view (head mode's 40 was too many for a small sticker)
+  contact_faces: larger         # jaws close along the sticker's SHORTER side: for the USB its thin side, so the pads touch the wide faces
+  grasp_drop_m: 0.020           # fingertips this far below the sticker top; per cable below (measured: the crib top is ~13 mm below z = 0, plug tops 10-18 mm above it)
+
+cables:
+  usb_a:
+    colour: green
+    marker: {h: [78, 99], s_min: 100, v_min: 25}      # close frames are dark: sticker value ~35-46
+    head: {grasp_drop_m: 0.024}                       # sticker top ~18 mm, crib top ~-13 mm: fingertips ~6 mm above the crib
+  aux:
+    colour: pink
+    marker: {h: [152, 178], s_min: 35, v_min: 80}      # measured: hue 156-176, pale (saturation 42-115), value 87-170
+    head: {grasp_drop_m: 0.016}                       # sticker top ~10 mm: fingertips ~6 mm above the crib
+  power:
+    colour: blue
+    marker: {h: [100, 125], s_min: 100, v_min: 25}     # the blue rubber boot reads hue ~94-105 (green's range ends at 99): the largest blue cluster is the boot
+    head: {grasp_drop_m: 0.018}                       # sticker top ~12 mm: fingertips ~6 mm above the crib

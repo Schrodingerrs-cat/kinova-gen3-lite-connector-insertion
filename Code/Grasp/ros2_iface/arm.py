@@ -93,6 +93,9 @@ class Arm:
         q_pre = self.ik_near(T_pre, self.q_deg(), max_dev_deg)
         if q_pre is None:
             return None, "pre-grasp: no near-current IK (or below the table)"
+        bad = self.joint_limit_error(q_pre)
+        if bad:
+            return None, "pre-grasp: " + bad
         legs = []
         q_from = np.radians(q_pre)
         for name, T0, T1 in (("descent", T_pre, T_grasp), ("lift", T_grasp, T_lift)):
@@ -101,6 +104,9 @@ class Arm:
             pts = self.r.line_path(T1, q_from)
             if pts is None:
                 return None, "%s: straight line not feasible" % name
+            bad = self.joint_limit_error(np.degrees(pts[-1]))
+            if bad:
+                return None, "%s: %s" % (name, bad)
             if np.abs(np.diff(np.array(pts), axis=0)).max() > MAX_STEP_RAD:
                 return None, "%s: joint jump along the line" % name
             legs.append((pts, max(self.m["min_line_s"], float(np.linalg.norm(T1[:3, 3] - T0[:3, 3])) / self.m["line_speed_mps"])))

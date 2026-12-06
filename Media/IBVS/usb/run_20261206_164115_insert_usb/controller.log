@@ -1,0 +1,6 @@
+1796593275.722633 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [3.3, -62.7, 112.0, -89.0, 87.3, -89.5] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 545 mm, 130 samples, collision-free: True
+duration 16.0 s at speed scale 2.0
+the trajectory did not finish in time

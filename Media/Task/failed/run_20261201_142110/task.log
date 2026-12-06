@@ -1,0 +1,4 @@
+[14:22:49] power pick #1 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[14:23:00] recover (empty gripper) -> OK
+[14:23:08] interrupted: arm stopped, state saved; --resume to continue
+[14:23:08] run INTERRUPTED: {'power': 'running'}

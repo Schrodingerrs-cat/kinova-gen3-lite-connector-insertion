@@ -1,0 +1,70 @@
+1796152207.833589 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [53.6, -76.3, 127.6, -35.5, 107.6, -70.3] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 95 mm, farthest reach 392 mm, 54 samples, collision-free: True
+duration 6.5 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.19, -82.18, 134.29, -49.19, 122.32, -66.75] | max error to target 0.18 deg
+1796152216.185580 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+WARNING: fingertips not found (0 of 15 frames): insertion goal not adjusted for the plug position
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/run_20261201_141006_insert_power
+pre-insertion: marker 45 px, still 65.7 mm to go, camera-frame offset (mm) [-41.3   9.4 -50.2], tool height 119 mm
+pre-insertion: marker 44 px, still 63.7 mm to go, camera-frame offset (mm) [-42.3   8.7 -46.8], tool height 118 mm
+pre-insertion: marker 44 px, still 62.1 mm to go, camera-frame offset (mm) [-40.    7.2 -46.9], tool height 117 mm
+pre-insertion: marker 44 px, still 57.4 mm to go, camera-frame offset (mm) [-35.    4.8 -45.2], tool height 115 mm
+pre-insertion: marker 42 px, still 43.5 mm to go, camera-frame offset (mm) [-28.5   3.  -32.7], tool height 113 mm
+pre-insertion: marker 42 px, still 36.8 mm to go, camera-frame offset (mm) [-22.7  -0.2 -28.9], tool height 112 mm
+pre-insertion: marker 40 px, still 24.9 mm to go, camera-frame offset (mm) [-15.8  -1.7 -19.2], tool height 110 mm
+pre-insertion: marker 38 px, still 3.3 mm to go, camera-frame offset (mm) [-0.9 -2.3  2.2], tool height 110 mm
+insertion: marker 38 px, still 210.7 mm to go, camera-frame offset (mm) [-23.  -18.9 208.6], tool height 109 mm
+insertion: marker 38 px, still 208.3 mm to go, camera-frame offset (mm) [-22.1 -17.4 206.4], tool height 109 mm
+insertion: marker 38 px, still 208.6 mm to go, camera-frame offset (mm) [  3.4   0.4 208.5], tool height 126 mm
+insertion: marker 38 px, still 208.6 mm to go, camera-frame offset (mm) [  3.4  -0.  208.6], tool height 126 mm
+insertion: marker 38 px, still 204.1 mm to go, camera-frame offset (mm) [  5.   -1.5 204. ], tool height 125 mm
+insertion: marker 39 px, still 197.6 mm to go, camera-frame offset (mm) [  3.2  -2.1 197.6], tool height 125 mm
+insertion: marker 40 px, still 187.2 mm to go, camera-frame offset (mm) [ 4.000e+00 -1.000e-01  1.871e+02], tool height 126 mm
+insertion: marker 42 px, still 177.4 mm to go, camera-frame offset (mm) [3.800e+00 1.000e-01 1.774e+02], tool height 126 mm
+insertion: marker 43 px, still 164.7 mm to go, camera-frame offset (mm) [  4.4   0.8 164.6], tool height 127 mm
+insertion: marker 45 px, still 151.4 mm to go, camera-frame offset (mm) [  3.6   1.  151.4], tool height 127 mm
+insertion: marker 47 px, still 143.7 mm to go, camera-frame offset (mm) [  3.8   2.1 143.6], tool height 128 mm
+insertion: marker 48 px, still 133.5 mm to go, camera-frame offset (mm) [  3.8   1.6 133.4], tool height 127 mm
+insertion: marker 51 px, still 118.9 mm to go, camera-frame offset (mm) [  1.3   1.3 118.8], tool height 128 mm
+insertion: marker 55 px, still 100.2 mm to go, camera-frame offset (mm) [  1.1   1.6 100.2], tool height 128 mm
+insertion: marker 58 px, still 87.0 mm to go, camera-frame offset (mm) [-0.   1.5 87. ], tool height 127 mm
+insertion: marker 64 px, still 66.1 mm to go, camera-frame offset (mm) [ 0.7  0.6 66.1], tool height 127 mm
+insertion: marker 70 px, still 50.8 mm to go, camera-frame offset (mm) [-0.8  0.5 50.8], tool height 127 mm
+insertion: marker 77 px, still 33.1 mm to go, camera-frame offset (mm) [-1.6  0.8 33.1], tool height 128 mm
+insertion: marker 93 px, still 4.3 mm to go, camera-frame offset (mm) [2.1 0.5 3.7], tool height 128 mm
+at the socket entrance (power)
+STATUS 0: -0.0 mm past the entrance, marker 92.5 px, centre [458.5, 251.5]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 8): say it again for more
+STATUS 1: 2.6 mm past the entrance, marker 94.3 px, centre [459.20001220703125, 249.5]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 10): say it again for more
+STATUS 2: 5.1 mm past the entrance, marker 96.0 px, centre [460.0, 248.0]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 15): say it again for more
+STATUS 3: 7.6 mm past the entrance, marker 97.0 px, centre [459.79998779296875, 245.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 15): say it again for more
+STATUS 4: 10.3 mm past the entrance, marker 98.9 px, centre [459.79998779296875, 250.10000610351562]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 10): say it again for more
+STATUS 5: 7.6 mm past the entrance, marker 99.0 px, centre [459.79998779296875, 249.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 20): say it again for more
+STATUS 6: 4.4 mm past the entrance, marker 99.8 px, centre [460.0, 249.1999969482422]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 10): say it again for more
+STATUS 7: 1.0 mm past the entrance, marker 93.3 px, centre [457.79998779296875, 237.5]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 15): say it again for more
+STATUS 8: 3.6 mm past the entrance, marker 94.8 px, centre [458.0, 234.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 9: 0.9 mm past the entrance, marker 96.8 px, centre [454.0, 247.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 10: -2.5 mm past the entrance, marker 91.0 px, centre [451.79998779296875, 243.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 11: -5.9 mm past the entrance, marker 88.8 px, centre [452.20001220703125, 236.0]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 12: -9.2 mm past the entrance, marker 87.4 px, centre [454.3999938964844, 226.0]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 13: -12.4 mm past the entrance, marker 86.8 px, centre [454.1000061035156, 228.39999389648438]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 14: -16.0 mm past the entrance, marker 82.3 px, centre [454.0, 218.8000030517578]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 15: -19.3 mm past the entrance, marker 82.1 px, centre [452.79998779296875, 216.39999389648438]. Waiting for: more|back|left|right|up|down [mm] | seated | stop
+limited to 3 mm per command (asked 100): say it again for more
+STATUS 16: -22.4 mm past the entrance, marker 80.1 px, centre [451.20001220703125, 214.39999389648438]. Waiting for: more|back|left|right|up|down [mm] | seated | stop

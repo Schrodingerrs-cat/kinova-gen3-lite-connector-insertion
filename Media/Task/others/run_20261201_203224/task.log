@@ -1,0 +1,13 @@
+[20:33:28] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.146 m, table 0.251 m
+[20:35:01] usb_a insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([11.5, 6.5], 1.0); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)
+[20:35:01] usb_a: DONE
+[20:35:33] aux pick #1 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[20:35:34] recover (empty gripper) -> OK
+[20:36:08] aux pick #2 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[20:36:10] recover (empty gripper) -> OK
+[20:36:51] aux pick #3 -> FAILED(transient) ERROR: RuntimeError: color_scan failed
+[20:36:51] recover (empty gripper) -> OK
+[20:36:59] aux: pick out of attempts (3)
+[20:36:59] recover (empty gripper) -> OK
+[20:37:05] interrupted: arm stopped, state saved; --resume to continue
+[20:37:05] run INTERRUPTED: {'usb_a': 'done', 'aux': 'failed', 'power': 'running'}

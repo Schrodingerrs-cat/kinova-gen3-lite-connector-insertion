@@ -1,0 +1,27 @@
+# HEAD MODE (run_pipeline.py --mode head --connector NAME): no scan. The sticker colour tells which cable is which (user, 2026-11-27):
+# usb_a = green, aux = pink, power = blue. Scan (point cloud) -> the cluster of that colour is the cable's location -> 3 quick translation-only views over it -> head-mode grasp search -> grasp.
+# Colours are OpenCV HSV (hue 0-179). Green and blue are close in hue (teal 95, blue tape 101): keep their ranges apart; check with tools/colour_check.py.
+views:                          # camera poses over the located cable: offset (dx, dy) in mm from it in the base frame (dy runs along the crib) and height above it; orientation = home, no tilt
+  list:
+    - {dx_mm: 0, dy_mm: 0}
+    - {dx_mm: 0, dy_mm: 60}
+    - {dx_mm: 0, dy_mm: -60}
+  height_m: 0.20
+  tip_clear_mm: 35              # fingertips at least this far above the sticker height in every view (the camera sits ~126 mm behind them)
+  settle_s: 0.4
+  frames: 5
+
+search:
+  min_marker_points: 15         # per close view (head mode's 40 was too many for a small sticker)
+
+cables:
+  usb_a:
+    colour: green
+    marker: {h: [78, 99], s_min: 120, v_min: 50}
+  aux:
+    colour: pink
+    marker: {h: [150, 178], s_min: 60, v_min: 120}
+  power:
+    colour: blue
+    marker: {h: [103, 125], s_min: 120, v_min: 50}
+    head: {footprint_radius_m: 0.04}     # the power body is bigger than a USB head (Sahil's notes: ~15 x 21 mm)

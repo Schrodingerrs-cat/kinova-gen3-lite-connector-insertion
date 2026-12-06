@@ -1,0 +1,5 @@
+[   8.9 s] home -> OK: at home (was 209 deg away)
+[  10.1 s] open_gripper -> OK: gripper already open (-0.000 rad)
+[  55.2 s] color_scan -> OK: cable at [256. -31.] mm from the point cloud; 3 views over it, frames in 20261127_171825
+[  55.6 s] color_grasp -> FAILED: close view 0: only 0 marker points (need 15): camera not over the sticker?
+[  55.8 s] outcome: STOPPED_BEFORE_GRASP: close view 0: only 0 marker points (need 15): camera not over the sticker?

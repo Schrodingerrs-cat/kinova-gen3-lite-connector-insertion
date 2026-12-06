@@ -1,0 +1,64 @@
+{
+ "created": "2026-12-06T15:28:19",
+ "wires": {
+  "aux": {
+   "status": "absent",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "absent",
+     "detail": "no aux sticker on the table: no pink marker pixels with depth in any of the 6 scan views: is the aux cable (with its sticker) in the crib?",
+     "seconds": 47.3
+    }
+   ],
+   "resumes": 0,
+   "misses": 1
+  },
+  "usb_a": {
+   "status": "absent",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "absent",
+     "detail": "no usb_a sticker on the table: no sticker-sized colour marker above the table in the merged scan 20261206_152909 (marker clusters: [] points; larger th",
+     "seconds": 62.5
+    }
+   ],
+   "resumes": 0,
+   "misses": 1
+  },
+  "power": {
+   "status": "absent",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "absent",
+     "detail": "no power sticker on the table: no blue marker pixels with depth in any of the 6 scan views: is the power cable (with its sticker) in the crib?",
+     "seconds": 46.3
+    }
+   ],
+   "resumes": 0,
+   "misses": 1
+  }
+ },
+ "status": "INCOMPLETE",
+ "updated": "2026-12-06T15:30:56"
+}

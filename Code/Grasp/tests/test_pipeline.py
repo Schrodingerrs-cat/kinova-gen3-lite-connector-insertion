@@ -48,11 +48,11 @@ class FakeIo(pl.Io):
         self.prompts.append(prompt)
 
 
-def make(tmp_path, mode="cad", connectors=(), grasp=False, between="pause", skip_scan=False, **io_kw):
+def make(tmp_path, mode="head", connectors=(), grasp=False, between="pause", skip_scan=False, **io_kw):
     work, code = tmp_path / "work", tmp_path / "code"
     for d in (work, code / "config", code / "logs"):
         d.mkdir(parents=True)
-    for f in ("config/grasp.yaml", "config/connectors.yaml", "config/strip.yaml", "logs/grasp_node.log"):
+    for f in ("config/grasp.yaml", "config/cables.yaml", "logs/grasp_node.log"):
         (code / f).write_text("x")
     old = work / "runs" / "20200101_000000"
     (old / "plots").mkdir(parents=True)
@@ -65,29 +65,28 @@ def make(tmp_path, mode="cad", connectors=(), grasp=False, between="pause", skip
         (d / "plots").mkdir(parents=True, exist_ok=True)
         (d / "plan.json").write_text("{}")
         (d / "plots" / "a.png").write_bytes(b"p")
-    io.effects.setdefault("cad_grasp", new_plan)
-    io.effects.setdefault("head_grasp", new_plan)
+    io.effects.setdefault("color_grasp", new_plan)
     opts = pl.Options(tmp_path / "run", grasp, skip_scan, mode, tuple(connectors), between)
     pipe = pl.Pipeline(opts, io, HOME, work, code, sleep=lambda s: None)
     return pipe, io
 
 
 def test_arguments_are_validated():
-    for bad in (["r", "--mode", "model", "--connector", "usb_a"], ["r", "--mode", "cad", "--hint", "0.2,0.1"], ["r", "--mode", "cad", "--connector", "a", "a"]):
+    for bad in (["r", "--mode", "cad", "--connector", "usb_a"], ["r", "--mode", "strip"], ["r", "--hint", "0.2,0.1"], ["r", "--connector", "a", "a"]):    # the archived modes are refused
         with pytest.raises(SystemExit):
             pl.parse_args(bad)
-    o = pl.parse_args(["r", "--mode", "cad", "--connector", "usb_a", "micro_jack", "--grasp", "--between", "release"])
-    assert o.connectors == ("usb_a", "micro_jack") and o.grasp and o.between == "release"
+    o = pl.parse_args(["r", "--mode", "head", "--connector", "usb_a", "aux", "--grasp", "--between", "release"])
+    assert o.connectors == ("usb_a", "aux") and o.grasp and o.between == "release"
     assert pl.parse_args(["r"]).mode == "head" and pl.parse_args(["r"]).connectors == ()
 
 
 def test_single_cable_perception_only_runs_the_stages_in_order_and_collects_only_new_files(tmp_path):
-    pipe, io = make(tmp_path, connectors=("micro_jack",))
+    pipe, io = make(tmp_path, connectors=("aux",))
     (res,) = pipe.run()
-    assert io.log == ["open_gripper", "cad_scan", "cad_grasp"] and io.params == [dict(connector="micro_jack")]
+    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp"] and io.params == [dict(connector="aux")]
     assert res.outcome.startswith("PERCEPTION_ONLY") and not res.picked and not res.stop
     run = tmp_path / "run"
-    assert (run / "metrics.json").exists() and (run / "config_connectors.yaml").exists() and (run / "grasp_node.log").exists()
+    assert (run / "metrics.json").exists() and (run / "config_cables.yaml").exists() and (run / "grasp_node.log").exists()
     assert len(list((run / "plan").glob("*"))) == 1 and "20200101_000000" not in [p.name for p in (run / "plan").iterdir()]    # the old plan is not collected
     assert io.recorders[0].stopped and "99_end.png" in io.snaps
     assert not (run / "summary.json").exists()                                                                                  # one cable: no sub-folders, no summary
@@ -103,77 +102,61 @@ def test_arm_away_from_home_goes_home_first_and_a_failed_home_stops_the_run(tmp_
 
 
 def test_two_cables_with_a_pause_between_them(tmp_path):
-    pipe, io = make(tmp_path, connectors=("usb_a", "micro_jack"), grasp=True,
+    pipe, io = make(tmp_path, connectors=("usb_a", "aux"), grasp=True,
                     results={"execute": [True]})
     res = pipe.run()
-    assert [r.name for r in res] == ["usb_a", "micro_jack"] and all(r.picked for r in res)
-    assert io.log == ["open_gripper", "cad_scan", "cad_grasp", "allow_grasp", "execute", "open_gripper", "open_gripper", "cad_scan", "cad_grasp", "allow_grasp", "execute"]
-    assert len(io.prompts) == 1 and "usb_a" in io.prompts[0] and "micro_jack" in io.prompts[0]
-    assert io.params == [dict(connector="usb_a"), dict(connector="micro_jack")]
+    assert [r.name for r in res] == ["usb_a", "aux"] and all(r.picked for r in res)
+    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute", "open_gripper", "home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute"]
+    assert len(io.prompts) == 1 and "usb_a" in io.prompts[0] and "aux" in io.prompts[0]
+    assert io.params == [dict(connector="usb_a"), dict(connector="aux")]
     run = tmp_path / "run"
-    assert (run / "01_usb_a" / "metrics.json").exists() and (run / "02_micro_jack" / "metrics.json").exists()
+    assert (run / "01_usb_a" / "metrics.json").exists() and (run / "02_aux" / "metrics.json").exists()
     summary = json.loads((run / "summary.json").read_text())
-    assert [c["connector"] for c in summary["connectors"]] == ["usb_a", "micro_jack"] and summary["not_run"] == []
+    assert [c["connector"] for c in summary["connectors"]] == ["usb_a", "aux"] and summary["not_run"] == []
 
 
 def test_between_release_does_not_ask_and_between_stop_ends_the_run(tmp_path):
-    pipe, io = make(tmp_path / "a", connectors=("usb_a", "micro_jack"), grasp=True, between="release")
+    pipe, io = make(tmp_path / "a", connectors=("usb_a", "aux"), grasp=True, between="release")
     assert len(pipe.run()) == 2 and io.prompts == []
-    pipe, io = make(tmp_path / "b", connectors=("usb_a", "micro_jack"), grasp=True, between="stop")
+    pipe, io = make(tmp_path / "b", connectors=("usb_a", "aux"), grasp=True, between="stop")
     assert len(pipe.run()) == 1 and io.prompts == []
-    assert json.loads((tmp_path / "b" / "run" / "summary.json").read_text())["not_run"] == ["micro_jack"]
+    assert json.loads((tmp_path / "b" / "run" / "summary.json").read_text())["not_run"] == ["aux"]
 
 
 def test_a_cable_that_was_not_picked_up_does_not_block_the_next_one(tmp_path):
-    pipe, io = make(tmp_path, connectors=("usb_a", "micro_jack"), grasp=True, results={"cad_grasp": [False, True]})
+    pipe, io = make(tmp_path, connectors=("usb_a", "aux"), grasp=True, results={"color_grasp": [False, True]})
     res = pipe.run()
-    assert len(res) == 2 and not res[0].picked and res[0].outcome.startswith("STOPPED_BEFORE_GRASP: cad_grasp message") and res[1].picked
+    assert len(res) == 2 and not res[0].picked and res[0].outcome.startswith("STOPPED_BEFORE_GRASP: color_grasp message") and res[1].picked
     assert io.prompts == [] and io.log.count("execute") == 1
 
 
 def test_a_failed_execute_stops_the_run(tmp_path):
-    pipe, io = make(tmp_path, connectors=("usb_a", "micro_jack"), grasp=True, results={"execute": [False]})
+    pipe, io = make(tmp_path, connectors=("usb_a", "aux"), grasp=True, results={"execute": [False]})
     res = pipe.run()
     assert len(res) == 1 and res[0].stop and res[0].outcome.startswith("GRASP_FAILED") and io.prompts == []
 
 
-def test_other_modes_keep_their_stage_order(tmp_path):
-    pipe, io = make(tmp_path, mode="head")
-    pipe.run()
-    assert io.log == ["open_gripper", "scan", "color_target", "view", "head_grasp"] and io.params == [dict(connector="")]   # no connector: clears a stale one
-    pipe, io = make(tmp_path / "s", mode="head", skip_scan=True, grasp=True)
-    pipe.run()
-    assert io.log == ["open_gripper", "color_target", "view", "head_grasp", "allow_grasp", "execute"]
+def test_head_mode_scans_for_the_cable_colour_then_grasps_and_collects_its_views(tmp_path):
+    pipe, io = make(tmp_path, connectors=("aux",), grasp=True,
+                    side_effects={"color_scan": lambda i: (lambda d: (d.mkdir(parents=True, exist_ok=True), (d / "target.json").write_text("{}")))(i.work / "color" / "20261120_000000")})
+    (res,) = pipe.run()
+    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute"] and io.params == [dict(connector="aux")] and res.picked
+    run = tmp_path / "run"
+    assert (run / "color_views" / "20261120_000000" / "target.json").exists() and (run / "config_cables.yaml").exists()
 
 
 def test_an_exception_in_a_stage_is_recorded_and_the_recorder_is_stopped(tmp_path):
-    pipe, io = make(tmp_path, connectors=("usb_a",), results={"cad_scan": [False]})
+    pipe, io = make(tmp_path, connectors=("usb_a",), results={"color_scan": [False]})
     (res,) = pipe.run()
-    assert res.outcome == "ERROR: RuntimeError: cad_scan failed" and res.stop and io.recorders[0].stopped
-    assert json.loads((tmp_path / "run" / "metrics.json").read_text())["stages"]["cad_scan"]["ok"] is False
+    assert res.outcome == "ERROR: RuntimeError: color_scan failed" and res.stop and io.recorders[0].stopped
+    assert json.loads((tmp_path / "run" / "metrics.json").read_text())["stages"]["color_scan"]["ok"] is False
 
 
-def test_strip_mode_runs_find_fit_hover_then_grasp_and_collects_its_views(tmp_path):
-    pipe, io = make(tmp_path, mode="strip", connectors=("usb_a",), grasp=True,
-                    side_effects={"strip_scan": lambda i: (lambda d: (d.mkdir(parents=True, exist_ok=True), (d / "target.json").write_text("{}")))(i.work / "strip" / "20261120_000000"),
-                                  "strip_grasp": lambda i: (lambda d: (d.mkdir(parents=True, exist_ok=True), (d / "plan.json").write_text("{}")))(i.work / "runs" / "20261120_000001")})
-    (res,) = pipe.run()
-    assert io.log == ["open_gripper", "strip_scan", "strip_grasp", "strip_refine", "allow_grasp", "execute"] and res.picked
-    assert io.params == [dict(connector="usb_a")]
-    run = tmp_path / "run"
-    assert (run / "strip_views" / "20261120_000000" / "target.json").exists() and (run / "config_strip.yaml").exists() and not (run / "config_connectors.yaml").exists()
-
-
-def test_a_refused_hover_refit_means_no_grasp(tmp_path):
-    pipe, io = make(tmp_path, mode="strip", connectors=("usb_a",), grasp=True, results={"strip_refine": [False]})
-    (res,) = pipe.run()
-    assert "execute" not in io.log and res.outcome.startswith("ERROR: RuntimeError: hover refit refused") and res.stop
-
-
-def test_connector_modes_and_head_mode_sets_the_node_connector(tmp_path):
-    with pytest.raises(SystemExit):
-        pl.parse_args(["r", "--mode", "model", "--connector", "usb_a"])
-    pipe, io = make(tmp_path, mode="head", connectors=("usb_a",))
+def test_head_mode_sets_the_node_connector_and_the_archived_modes_are_refused(tmp_path):
+    pipe, io = make(tmp_path, connectors=("usb_a",))
     pipe.run()
     assert io.params == [dict(connector="usb_a")]
-    assert pl.parse_args(["r", "--mode", "strip", "--connector", "usb_a", "aux"]).connectors == ("usb_a", "aux")
+    assert (tmp_path / "run" / "config_cables.yaml").exists()
+    for mode in ("strip", "cad", "model", "cloud"):
+        with pytest.raises(SystemExit):
+            pl.parse_args(["r", "--mode", mode, "--connector", "usb_a", "aux"])

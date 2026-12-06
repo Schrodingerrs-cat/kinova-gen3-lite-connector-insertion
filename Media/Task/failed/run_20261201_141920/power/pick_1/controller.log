@@ -1,0 +1,3 @@
+[   6.6 s] home -> OK: at home (was 149 deg away)
+[   7.8 s] open_gripper -> OK: gripper already open (0.000 rad)
+[  65.4 s] outcome: INCOMPLETE

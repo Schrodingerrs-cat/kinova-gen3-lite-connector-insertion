@@ -1,0 +1,5 @@
+[17:20:17] next cable: power (random, not finished: ['usb_a', 'aux', 'power'])
+[17:21:24] power pick #1 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[17:21:30] recover (empty gripper) -> OK
+[17:21:35] interrupted: arm stopped, state saved; --resume to continue
+[17:21:35] run INTERRUPTED: {'power': 'running'}

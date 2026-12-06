@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "'NoneType' object has no attribute 'result'",
+  "duration_s": 47.5,
+  "observations": 513,
+  "final_distance_to_go_mm": 16.7
+}

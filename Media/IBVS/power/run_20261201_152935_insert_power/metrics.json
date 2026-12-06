@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "ExternalShutdownException",
+  "duration_s": 118.0,
+  "observations": 206,
+  "final_distance_to_go_mm": 12.7
+}

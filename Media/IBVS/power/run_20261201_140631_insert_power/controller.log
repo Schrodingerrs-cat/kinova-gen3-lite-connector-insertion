@@ -1,0 +1,30 @@
+1796151992.859969 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [28.9, -79.9, 132.9, -58.6, 121.9, -73.1] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 94 mm, farthest reach 401 mm, 23 samples, collision-free: True
+duration 2.5 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.36, -82.19, 134.24, -49.19, 122.32, -66.61] | max error to target 0.19 deg
+1796151997.086584 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+WARNING: fingertips not found (0 of 15 frames): insertion goal not adjusted for the plug position
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/run_20261201_140631_insert_power
+pre-insertion: marker 45 px, still 66.3 mm to go, camera-frame offset (mm) [-40.3   9.3 -51.8], tool height 119 mm
+pre-insertion: marker 44 px, still 65.6 mm to go, camera-frame offset (mm) [-41.5   8.3 -50.1], tool height 118 mm
+pre-insertion: marker 44 px, still 57.7 mm to go, camera-frame offset (mm) [-37.4   6.7 -43.4], tool height 117 mm
+pre-insertion: marker 42 px, still 44.5 mm to go, camera-frame offset (mm) [-27.9   2.5 -34.5], tool height 114 mm
+pre-insertion: marker 41 px, still 27.6 mm to go, camera-frame offset (mm) [-17.7  -0.8 -21.2], tool height 111 mm
+insertion: marker 40 px, still 196.8 mm to go, camera-frame offset (mm) [-32.2 -18.1 193.3], tool height 109 mm
+insertion: marker 40 px, still 196.5 mm to go, camera-frame offset (mm) [-30.3 -17.7 193.3], tool height 110 mm
+insertion: marker 40 px, still 193.3 mm to go, camera-frame offset (mm) [  2.1   0.3 193.3], tool height 126 mm
+insertion: marker 40 px, still 193.4 mm to go, camera-frame offset (mm) [  3.5  -0.6 193.3], tool height 126 mm
+insertion: marker 40 px, still 189.2 mm to go, camera-frame offset (mm) [  2.4  -1.2 189.1], tool height 126 mm
+insertion: marker 42 px, still 175.5 mm to go, camera-frame offset (mm) [  1.2  -0.5 175.5], tool height 126 mm
+insertion: marker 44 px, still 157.9 mm to go, camera-frame offset (mm) [  2.    2.7 157.9], tool height 128 mm
+insertion: marker 47 px, still 140.7 mm to go, camera-frame offset (mm) [  1.9   3.2 140.6], tool height 129 mm
+insertion: marker 52 px, still 114.0 mm to go, camera-frame offset (mm) [  0.5   3.4 113.9], tool height 129 mm
+insertion: marker 58 px, still 89.0 mm to go, camera-frame offset (mm) [ 0.9  2.3 89. ], tool height 128 mm
+insertion: marker 66 px, still 60.0 mm to go, camera-frame offset (mm) [-1.6  1.4 60. ], tool height 128 mm
+insertion: marker 77 px, still 32.0 mm to go, camera-frame offset (mm) [-1.5  1.  31.9], tool height 127 mm
+insertion: marker 94 px, still 2.9 mm to go, camera-frame offset (mm) [2.1 0.7 1.9], tool height 128 mm
+at the socket entrance (power)
+no insertion depth: teach it with  bash Code/IBVS/teach_insert.sh power seated  (plug fully inserted by hand), or pass --push-mm
+backing off 150 mm

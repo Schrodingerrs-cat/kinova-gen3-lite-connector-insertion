@@ -1,0 +1,25 @@
+{
+ "started": "2026-12-01T20:35:36",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.024 rad)"
+  },
+  "color_scan": {
+   "ok": false,
+   "seconds": 30.9,
+   "message": "need at least one array to concatenate"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: color_scan failed",
+ "seconds_total": 32.4
+}

@@ -1,0 +1,25 @@
+absent_after: 1
+insert:
+  extra_args: []
+  max_attempts: 2
+  stall_mm: 1.0
+  stall_s: 30
+  timeout_s: 600
+  verify_hold: true
+  verify_identity: true
+max_consecutive_wire_failures: 2
+pick:
+  max_attempts: 2
+  mode: head
+retry:
+  backoff: 2
+  delay_s: 2
+  max_delay_s: 30
+wire_of:
+  aux: aux
+  power: power
+  usb_a: usb
+wires:
+- usb_a
+- aux
+- power

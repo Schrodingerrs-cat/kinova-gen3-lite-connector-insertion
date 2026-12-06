@@ -1,0 +1,7 @@
+[15:20:07] next cable: power (random, not finished: ['usb_a', 'aux', 'power'])
+[15:21:00] power pick #1 -> FAILED(absent) no power sticker on the table: no sticker-sized colour marker above the table in the merged scan 20261206_152017 (marker clusters: [] points; larger th
+[15:21:00] next cable: aux (random, not finished: ['usb_a', 'aux'])
+[15:21:37] aux pick #1 -> FAILED(absent) no aux sticker on the table: no pink marker pixels with depth in any of the 6 scan views: is the aux cable (with its sticker) in the crib?
+[15:21:37] next cable: usb_a (random, not finished: ['usb_a'])
+[15:22:24] usb_a pick #1 -> FAILED(absent) no usb_a sticker on the table: no sticker-sized colour marker above the table in the merged scan 20261206_152140 (marker clusters: [] points; larger th
+[15:22:24] run INCOMPLETE: {'power': 'absent', 'aux': 'absent', 'usb_a': 'absent'}

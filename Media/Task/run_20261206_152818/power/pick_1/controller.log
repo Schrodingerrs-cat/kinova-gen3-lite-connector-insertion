@@ -1,0 +1,5 @@
+[   1.8 s] home -> OK: at home (was 0 deg away)
+[   3.0 s] open_gripper -> OK: gripper already open (0.012 rad)
+[  46.0 s] color_scan -> FAILED: no blue marker pixels with depth in any of the 6 scan views: is the power cable (with its sticker) in the crib?
+[  46.0 s] ERROR: RuntimeError: color_scan failed
+[  46.2 s] outcome: ERROR: RuntimeError: color_scan failed

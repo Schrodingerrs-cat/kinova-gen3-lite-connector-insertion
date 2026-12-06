@@ -1,0 +1,3 @@
+[   1.5 s] home -> FAILED: arm stopped short (fault=False, largest joint error 175.5 deg): not continuing
+[   2.5 s] ERROR: RuntimeError: arm is still 175.5 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[   2.6 s] outcome: ERROR: RuntimeError: arm is still 175.5 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose

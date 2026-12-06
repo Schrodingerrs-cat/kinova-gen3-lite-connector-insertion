@@ -1,0 +1,7 @@
+[   2.9 s] home -> OK: at home (was 59 deg away)
+[   4.1 s] open_gripper -> OK: gripper already open (-0.000 rad)
+[  55.6 s] color_scan -> OK: cable at [256. -30.] mm from the point cloud; 3 views over it, frames in 20261127_183220
+[  56.2 s] color_grasp -> OK: cloud mode (search ON, faces larger, extents from sticker): sticker 19.5 x 7.5 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 19.5 mm wide, TCP (251.0, -26.4, -7.0) mm, jaw (0.91, -0.41), opening 31.5 mm (run 20261127_183235)
+[  56.4 s] allow_grasp -> OK: grasp motion ENABLED (needs dry_run:=false too)
+[  56.6 s] execute -> FAILED: joint target outside the limits, not moving: joint 6 at -146.4 deg, usable limit 146.0
+[  56.8 s] outcome: GRASP_FAILED: joint target outside the limits, not moving: joint 6 at -146.4 deg, usable limit 146.0

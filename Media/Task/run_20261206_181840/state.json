@@ -1,0 +1,83 @@
+{
+ "created": "2026-12-06T18:18:41",
+ "wires": {
+  "aux": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: NOT confirmed by either check (finger check: no, wrist camera: no); fingers stopped at ~0.4 mm; camera depth between the tips 0.209 m, table 0.246 m",
+     "seconds": 68.0
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-20.0, 5.2], -0.2); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)",
+     "seconds": 72.1
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "usb_a": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.113 m, table 0.248 m",
+     "seconds": 64.8
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([4.2, 0.5], -1.0); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)",
+     "seconds": 66.3
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "power": {
+   "status": "running",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.113 m, table 0.249 m",
+     "seconds": 66.7
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-06T18:26:49"
+}

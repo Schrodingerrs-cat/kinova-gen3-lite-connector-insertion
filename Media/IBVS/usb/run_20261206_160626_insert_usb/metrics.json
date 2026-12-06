@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "arm trajectory timed out",
+  "duration_s": 425.0,
+  "observations": 5826,
+  "final_distance_to_go_mm": 16.8
+}

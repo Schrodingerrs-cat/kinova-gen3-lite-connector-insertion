@@ -1,0 +1,4 @@
+[18:28:37] next cable: power (random, not finished: ['power'])
+[18:29:57] power pick #1 -> OK GRASP_REPORTED_HELD: NOT confirmed by either check (finger check: no, wrist camera: no); fingers stopped at ~0.4 mm; camera depth between the tips 0.247 m, table 0.248 m
+[18:30:31] interrupted: arm stopped, state saved; --resume to continue
+[18:30:31] run INTERRUPTED: {'power': 'running'}

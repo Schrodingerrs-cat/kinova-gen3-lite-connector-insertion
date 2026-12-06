@@ -1,0 +1,25 @@
+{
+ "started": "2026-12-06T15:20:07",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 8.8,
+   "message": "at home (was 211 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (0.008 rad)"
+  },
+  "color_scan": {
+   "ok": false,
+   "seconds": 42.5,
+   "message": "no sticker-sized colour marker above the table in the merged scan 20261206_152017 (marker clusters: [] points; larger than marker_max_extent_m are ignored)"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: color_scan failed",
+ "seconds_total": 52.7
+}

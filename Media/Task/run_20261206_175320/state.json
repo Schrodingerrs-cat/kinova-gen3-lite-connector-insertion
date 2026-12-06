@@ -1,0 +1,73 @@
+{
+ "created": "2026-12-06T17:53:21",
+ "wires": {
+  "power": {
+   "status": "absent",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "absent",
+     "detail": "no power sticker on the table: no sticker-sized colour marker above the table in the merged scan 20261206_175331 (marker clusters: [] points; larger th",
+     "seconds": 45.4
+    }
+   ],
+   "resumes": 0,
+   "misses": 1
+  },
+  "usb_a": {
+   "status": "absent",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "absent",
+     "detail": "no usb_a sticker on the table: no green marker pixels with depth in any of the 6 scan views: is the usb_a cable (with its sticker) in the crib?",
+     "seconds": 31.7
+    }
+   ],
+   "resumes": 0,
+   "misses": 1
+  },
+  "aux": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.146 m, table 0.245 m",
+     "seconds": 69.5
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-14.2, 17.2], 0.5); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)",
+     "seconds": 68.1
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "COMPLETE",
+ "updated": "2026-12-06T17:56:56"
+}

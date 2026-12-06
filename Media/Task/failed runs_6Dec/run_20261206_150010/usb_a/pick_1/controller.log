@@ -1,0 +1,5 @@
+[   3.8 s] home -> OK: at home (was 77 deg away)
+[   5.0 s] open_gripper -> OK: gripper already open (0.004 rad)
+[  37.3 s] color_scan -> FAILED: no green marker pixels with depth in any of the 6 scan views: is the usb_a cable (with its sticker) in the crib?
+[  37.3 s] ERROR: RuntimeError: color_scan failed
+[  37.4 s] outcome: ERROR: RuntimeError: color_scan failed

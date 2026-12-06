@@ -1,0 +1,40 @@
+{
+ "started": "2026-11-27T17:51:07",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 8.8,
+   "message": "at home (was 207 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (0.000 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 52.7,
+   "message": "cable at [256. -30.] mm from the point cloud; 3 views over it, frames in 20261127_175155"
+  },
+  "color_grasp": {
+   "ok": true,
+   "seconds": 0.8,
+   "message": "cloud mode (search ON, faces larger, extents from sticker): sticker 18.8 x 8.8 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 18.8 mm wide, TCP (224.4, 35.0, -64.5) mm, jaw (1.00, 0.01), opening 32.8 mm (run 20261127_175210)"
+  },
+  "allow_grasp": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "grasp motion ENABLED (needs dry_run:=false too)"
+  },
+  "execute": {
+   "ok": false,
+   "seconds": 0.2,
+   "message": "no candidate passed the motion check: candidate 0 (0 mm, flip +1): pre-grasp: no near-current IK (or below the table); candidate 1 (0 mm, flip -1): descent ends below the table floor; candidate 2 (0 mm, flip +1): descent ends below the table floor; candidate 3 (0 mm, flip -1): descent ends below the table floor"
+  }
+ },
+ "outcome": "GRASP_FAILED: no candidate passed the motion check: candidate 0 (0 mm, flip +1): pre-grasp: no near-current IK (or below the table); candidate 1 (0 mm, flip -1): descent ends below the table floor; candidate 2 (0 mm, flip +1): descent ends below the table floor; candidate 3 (0 mm, flip -1): descent ends below the table floor",
+ "seconds_total": 64.1
+}

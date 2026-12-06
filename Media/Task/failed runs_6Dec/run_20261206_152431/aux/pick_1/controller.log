@@ -1,0 +1,5 @@
+[   0.3 s] home -> OK: at home (was 0 deg away)
+[   1.6 s] open_gripper -> OK: gripper already open (0.012 rad)
+[  36.3 s] color_scan -> FAILED: no pink marker pixels with depth in any of the 6 scan views: is the aux cable (with its sticker) in the crib?
+[  36.3 s] ERROR: RuntimeError: color_scan failed
+[  36.4 s] outcome: ERROR: RuntimeError: color_scan failed

@@ -1,0 +1,15 @@
+[16:27:20] next cable: aux (random, not finished: ['usb_a', 'aux', 'power'])
+[16:28:28] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.115 m, table 0.247 m
+[16:29:43] aux insert #1 -> FAILED(perception) STOPPED marker 11 lost: frames arrive but marker 11 is not in them (seen ids: [12]) [aux -> aux]
+[16:29:54] aux insert #2 -> FAILED(dropped) wrist camera: nothing between the tips: depth between the fingertips 0.409 m, table in the lower corners 0.411 m (rule: tips < 0.20 m and table - tips > 0.08 m)
+[16:29:58] recover (empty gripper) -> OK
+[16:31:05] aux pick #2 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[16:31:12] recover (empty gripper) -> OK
+[16:31:16] aux: pick out of attempts (2)
+[16:31:16] recover (empty gripper) -> OK
+[16:31:16] next cable: power (random, not finished: ['usb_a', 'power'])
+[16:32:22] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.247 m
+[16:33:50] power insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([3.1, -27.4], -0.4); no seating sensor, not a verified insertion [power -> power] (no seating sensor: not verified)
+[16:33:50] power: DONE
+[16:33:50] next cable: usb_a (random, not finished: ['usb_a'])
+[16:34:57] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.115 m, table 0.248 m

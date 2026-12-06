@@ -1,0 +1,37 @@
+# HEAD MODE (run_pipeline.py --mode head --connector NAME): no scan. The sticker colour tells which cable is which (user, 2026-11-27):
+# usb_a = green, aux = pink, power = blue. Scan (point cloud) -> the cluster of that colour is the cable's location -> 3 quick translation-only views over it -> head-mode grasp search -> grasp.
+# Colours are OpenCV HSV (hue 0-179). Green and blue are close in hue (teal 95, blue tape 101): keep their ranges apart; check with tools/colour_check.py.
+views:                          # the 3 close views over the located cable, aimed at its sticker: az = base-frame direction the camera sits at (90 / 270 = the two sides along the crib), tilt from straight down
+  list:
+    - {az_deg: 0, tilt_deg: 0}
+    - {az_deg: 90, tilt_deg: 30}
+    - {az_deg: 270, tilt_deg: 30}
+  distance_m: 0.20
+  tip_clear_mm: 35              # fingertips at least this far above the sticker height in every view (the camera sits ~126 mm behind them)
+  settle_s: 0.4
+  frames: 5
+
+search:                         # merged over head mode's color_marker settings for this flow (cloud mode's plan: the coloured pixels only)
+  min_marker_points: 15         # per close view (head mode's 40 was too many for a small sticker)
+  contact_faces: larger         # the jaws close along the 'short' side, which jaw_yaw_deg below defines
+  # jaw_yaw_deg: 0              # (off) fixed jaw direction for all 3 cables (base frame, from +x toward +y). Off: the jaw direction comes from the sticker blob again
+  # jaw_yaw_deg: 93             # (off, was) PREDEFINED jaw direction (base frame): along the crib's long axis (93 deg in every run). For the USB that is across its thin side = pads on the WIDE faces; near home wrist orientation, far from the joint 6 limit
+  region_mm: [205, 295, -75, 115]   # where cables can be (x0, x1, y0, y1, base frame): the crib. Anything else of the cable's colour is ignored
+  near_target_m: 0.04           # the sticker must lie within this (xy) of where the cloud located it
+  support_z_m: -0.012           # NOMINAL top of the crib (base frame); used only when the depth around the plug cannot be measured or is further than support_tol_m from this
+  support_ring_m: [0.012, 0.035]   # the crib top is measured from the depth in this xy ring around the plug (its most common level)
+  support_tol_m: 0.004          # a measured crib top further than this from the nominal one is not trusted (the measure scatters -10..-19 mm between views = the camera pose error; -19 would put the tips below the crib)
+  tip_above_support_m: 0.005    # fingertips this far above it: the 25 mm pads then cover the plug from the bottom up (centred on it), not just its top end
+
+cables:
+  usb_a:
+    colour: green
+    marker: {h: [78, 99], s_min: 100, v_min: 40}      # v >= 25 turned the black ArUco tag into 'green' (7800 false px); at 40: 376 false vs 1940 true
+  aux:
+    colour: red
+    marker: {h: [170, 6], s_min: 140, v_min: 80}       # red wraps past hue 179; the wood is hue 14-20 sat 60-110 (0 false px on saved frames). Not yet measured on a real red sticker
+    # marker: {h: [152, 178], s_min: 35, v_min: 80}    # (off) the old pink sticker: hue 156-176, pale (saturation 42-115), value 87-170
+    # head: {jaw_yaw_deg: 3}   # (off) the barrel lies ALONG the crib (93 deg): jaws across it (pads on its sides), not along it (pads on its ends; run 150239 closed on nothing)
+  power:
+    colour: blue
+    marker: {h: [100, 125], s_min: 100, v_min: 40, marker_max_extent_m: 0.05}   # the blue rubber boot (hue ~94-105; green's range ends at 99) is 37-39 mm across: the default 30 mm limit dropped it and a screw head won

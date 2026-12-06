@@ -1,0 +1,25 @@
+{
+ "created": "2026-12-01T20:13:00",
+ "wires": {
+  "usb_a": {
+   "status": "running",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "ERROR: RuntimeError: /grasp_node/set_parameters not available (is the grasp node running?)",
+     "seconds": 10.1
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-01T20:13:19"
+}

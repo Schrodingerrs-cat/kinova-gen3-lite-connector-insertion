@@ -1,0 +1,34 @@
+{
+ "created": "2026-12-01T20:49:31",
+ "wires": {
+  "usb_a": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.110 m, table 0.251 m",
+     "seconds": 69.4
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([8.0, -0.8], -0.5); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)",
+     "seconds": 99.1
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "COMPLETE",
+ "updated": "2026-12-01T20:52:19"
+}

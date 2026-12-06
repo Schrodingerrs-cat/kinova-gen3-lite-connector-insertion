@@ -1,0 +1,24 @@
+{
+ "connectors": [
+  {
+   "connector": "usb_a",
+   "folder": "01_usb_a",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.096 m, table 0.252 m",
+   "picked": true
+  },
+  {
+   "connector": "aux",
+   "folder": "02_aux",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.097 m, table 0.251 m",
+   "picked": true
+  },
+  {
+   "connector": "power",
+   "folder": "03_power",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: yes, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.119 m, table 0.252 m",
+   "picked": true
+  }
+ ],
+ "not_run": [],
+ "between": "pause"
+}

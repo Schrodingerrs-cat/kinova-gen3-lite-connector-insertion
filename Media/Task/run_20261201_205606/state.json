@@ -1,0 +1,42 @@
+{
+ "created": "2026-12-01T20:56:06",
+ "wires": {
+  "power": {
+   "status": "running",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 2
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.107 m, table 0.248 m",
+     "seconds": 77.3
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "perception",
+     "detail": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([-2.5, -19.9], 0.5); no seating sensor, not a verified insertion [power -> power]",
+     "seconds": 87.1
+    },
+    {
+     "phase": "insert",
+     "attempt": 2,
+     "ok": false,
+     "kind": "transient",
+     "detail": "NO_METRICS  [power -> power]",
+     "seconds": 16.0
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "RUNNING",
+ "updated": "2026-12-01T20:59:09"
+}

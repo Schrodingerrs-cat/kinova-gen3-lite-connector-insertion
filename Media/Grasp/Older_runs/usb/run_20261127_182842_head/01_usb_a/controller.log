@@ -1,0 +1,7 @@
+[   0.3 s] home -> OK: at home (was 0 deg away)
+[   1.5 s] open_gripper -> OK: gripper already open (0.000 rad)
+[  52.8 s] color_scan -> OK: cable at [320.  -7.] mm from the point cloud; 3 views over it, frames in 20261127_182921
+[  53.6 s] color_grasp -> OK: cloud mode (search ON, faces larger, extents from sticker): sticker 21.3 x 11.3 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 21.3 mm wide, TCP (325.2, -18.7, -7.0) mm, jaw (0.86, 0.52), opening 35.3 mm (run 20261127_182936)
+[  53.8 s] allow_grasp -> OK: grasp motion ENABLED (needs dry_run:=false too)
+[  70.1 s] execute -> FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[  70.3 s] outcome: GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips

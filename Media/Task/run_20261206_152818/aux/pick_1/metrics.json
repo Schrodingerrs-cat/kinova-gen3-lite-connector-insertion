@@ -1,0 +1,25 @@
+{
+ "started": "2026-12-06T15:28:20",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 1.6,
+   "message": "at home (was 1 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (0.012 rad)"
+  },
+  "color_scan": {
+   "ok": false,
+   "seconds": 44.0,
+   "message": "no pink marker pixels with depth in any of the 6 scan views: is the aux cable (with its sticker) in the crib?"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: color_scan failed",
+ "seconds_total": 47.1
+}

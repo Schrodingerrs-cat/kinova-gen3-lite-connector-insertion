@@ -1,0 +1,5 @@
+[   2.3 s] home -> OK: at home (was 42 deg away)
+[   3.5 s] open_gripper -> OK: gripper already open (0.000 rad)
+[  53.2 s] color_scan -> OK: cable at [256. -31.] mm from the point cloud; 3 views over it, frames in 20261201_160629
+[  53.6 s] color_grasp -> FAILED: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)
+[  53.7 s] outcome: STOPPED_BEFORE_GRASP: no close view gives a plan: view 0: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 1: only 0 marker points in the close view: camera over the sticker? (/grasp/view); view 2: only 0 marker points in the close view: camera over the sticker? (/grasp/view)

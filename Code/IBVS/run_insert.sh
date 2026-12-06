@@ -13,7 +13,7 @@ VIA_HOME=0                                              # default: straight to p
 args=(); for x in "$@"; do if [ "$x" = --via-home ]; then VIA_HOME=1; else args+=("$x"); fi; done
 set -- "${args[@]}"
 run_one() {
-  local folder="$(cd ../.. && pwd)/Media/IBVS/run_$(date +%Y%m%d_%H%M%S)_insert_$1"      # run folder: config, console log, csv, video, plots
+  local folder="$(cd ../.. && pwd)/Media/IBVS/$1/run_$(date +%Y%m%d_%H%M%S)_insert_$1"      # run folder: config, console log, csv, video, plots
   mkdir -p "$folder"
   {
     if [ "$VIA_HOME" = 1 ]; then

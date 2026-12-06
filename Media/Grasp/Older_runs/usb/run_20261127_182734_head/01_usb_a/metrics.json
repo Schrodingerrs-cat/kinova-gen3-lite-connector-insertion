@@ -1,0 +1,20 @@
+{
+ "started": "2026-11-27T18:27:35",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "usb_a",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 7.6,
+   "message": "at home (was 180 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.000 rad)"
+  }
+ },
+ "outcome": "INCOMPLETE",
+ "seconds_total": 13.7
+}

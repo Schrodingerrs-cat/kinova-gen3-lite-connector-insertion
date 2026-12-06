@@ -1,8 +1,9 @@
 """Run orchestration of the grasp pipeline for one or several cables. No ROS imports: the ROS side (services, camera, recorder) is injected through `Io`,
 so the sequencing is unit-tested with fakes (tests/test_pipeline.py). run_pipeline.py wires the real ROS objects.
 
-One cable:   home check -> gripper open -> [scan -> colour target -> close view | cad_scan] -> grasp plan -> [execute].
-Several cables (cad mode, --connector A B ...): each cable gets its own sub-folder; between two cables that was picked up the operator is asked (pause),
+One cable:   home check -> gripper open -> colour scan (7-pose scan -> the cable's colour cluster -> 3 close views) -> grasp plan -> [execute].
+The other modes (cad, strip, model, cloud) were archived on 2026-12-03 (archive/modes_20261203/); the full snapshot before that is archive/snapshot_before_archiving_modes_20261203.tar.gz.
+Several cables (--connector A B ...): each cable gets its own sub-folder; between two cables that was picked up the operator is asked (pause),
 the gripper is opened at once (release) or the run stops (stop). A cable that was NOT picked up (perception failure) does not block the next one;
 a failed execute (the arm may hold the cable or be anywhere) stops the run.
 """
@@ -15,12 +16,11 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-MODES = ("head", "cloud", "model", "cad", "strip")
+MODES = ("head",)
 BETWEEN = ("pause", "release", "stop")
-MODE_SERVICE = dict(head="head_grasp", cloud="cloud_grasp", model="model_grasp")
-CONNECTOR_MODES = ("head", "cloud", "cad", "strip")   # modes that take --connector (the sticker at its predefined spot is the cable)
-TWO_STAGE = dict(cad=("cad_scan", "cad_grasp"), strip=("strip_scan", "strip_grasp"))   # modes without the 7-pose scan: find + close views, then fit + plan
-HOME_TOL_START_DEG, HOME_TOL_DONE_DEG = 1.0, 2.0
+TWO_STAGE = dict(head=("color_scan", "color_grasp"))   # find + close views, then plan
+KIND = dict(head="color")   # folder of the saved close views in work/
+HOME_TOL_DEG = 2.0   # after /grasp/home every joint must be this close to home
 
 
 @dataclass(frozen=True)
@@ -58,19 +58,17 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Grasp pipeline end to end with data collection into RUN_DIR.")
     ap.add_argument("run_dir", type=pathlib.Path)
     ap.add_argument("--grasp", action="store_true", help="execute the grasp (default: perception and planning only)")
-    ap.add_argument("--skip-scan", action="store_true", help="reuse the last 7-pose scan (head, cloud, model modes)")
-    ap.add_argument("--mode", choices=MODES, default="head", help="head (default), cloud, model, cad (STEP model fitted to 3 close views), strip (rectangle on the plug, orientation from the white strip)")
-    ap.add_argument("--connector", nargs="+", metavar="NAME", help="connector(s) to pick, in this order: names of config/connectors.yaml (head, cloud, cad) or config/strip.yaml (strip). Each is found by its predefined spot")
+    ap.add_argument("--skip-scan", action="store_true", help="only records which scan was last made (the colour scan always scans)")
+    ap.add_argument("--mode", choices=MODES, default="head", help="head (the only mode left; the others are archived)")
+    ap.add_argument("--connector", nargs="+", metavar="NAME", help="cable(s) to pick, in this order: names of config/cables.yaml (usb_a, aux, power). Each is found by its sticker colour")
     ap.add_argument("--between", choices=BETWEEN, default="pause", help="several cables: after one was picked up, ask the operator (pause), open the gripper at once (release) or stop")
     a = ap.parse_args(argv)
-    if a.connector and a.mode not in CONNECTOR_MODES:
-        ap.error("--connector needs --mode head, cloud, cad or strip")
     if a.connector and len(set(a.connector)) != len(a.connector):
         ap.error("--connector lists a connector twice")
     return Options(a.run_dir, a.grasp, a.skip_scan, a.mode, tuple(a.connector or ()), a.between)
 
 
-PATTERNS = ("runs/2*/plan.json", "scans/*/marker_cloud.npy", "cad/2*/target.json", "strip/2*/target.json")
+PATTERNS = ("runs/2*/plan.json", "scans/*/marker_cloud.npy", "color/2*/target.json")
 
 
 def snapshot(work):
@@ -87,15 +85,15 @@ def newest(work, pattern, known=frozenset()):
 def collect(run_dir, work, code_root, opts, known):
     """Copy this run's scan / cad views / plan / plots / config / node log into the run folder. Files that existed before the run are never collected."""
     plan = newest(work, "runs/2*/plan.json", known)
-    scan = None if opts.mode in TWO_STAGE else newest(work, "scans/*/marker_cloud.npy", known)
-    views = newest(work, opts.mode + "/2*/target.json", known) if opts.mode in TWO_STAGE else None
+    scan = newest(work, "scans/*/marker_cloud.npy", known)
+    views = newest(work, KIND[opts.mode] + "/2*/target.json", known)
     if views is not None:
-        shutil.copytree(views.parent, run_dir / (opts.mode + "_views") / views.parent.name, dirs_exist_ok=True)
+        shutil.copytree(views.parent, run_dir / (KIND[opts.mode] + "_views") / views.parent.name, dirs_exist_ok=True)
     if scan is not None:
         shutil.copytree(scan.parent, run_dir / "scan" / scan.parent.name, dirs_exist_ok=True)
         for p in (scan.parent / "plots").glob("*.png"):
             shutil.copy(p, run_dir / "plots" / ("scan_" + p.name))
-    elif opts.skip_scan and opts.mode not in TWO_STAGE:
+    elif opts.skip_scan:
         last = newest(work, "scans/*/marker_cloud.npy")
         if last is not None:
             (run_dir / "scan_used.txt").write_text(str(last.parent) + "\n")
@@ -103,8 +101,7 @@ def collect(run_dir, work, code_root, opts, known):
         shutil.copytree(plan.parent, run_dir / "plan" / plan.parent.name, dirs_exist_ok=True)
         for p in (plan.parent / "plots").glob("*.png"):
             shutil.copy(p, run_dir / "plots" / ("plan_" + p.name))
-    mode_cfg = [code_root / "config" / ("strip.yaml" if opts.mode == "strip" else "connectors.yaml")] if opts.mode in TWO_STAGE else []
-    for src in [code_root / "config" / "grasp.yaml", *mode_cfg, code_root / "logs" / "grasp_node.log"]:
+    for src in [code_root / "config" / "grasp.yaml", code_root / "config" / "cables.yaml", code_root / "logs" / "grasp_node.log"]:
         if src.exists():
             shutil.copy(src, run_dir / ("config_" + src.name if src.suffix == ".yaml" else src.name))
 
@@ -144,33 +141,21 @@ class Pipeline:
         return ok
 
     def _preflight(self, call):
-        """Every cable starts at home with the gripper fully open."""
-        q = np.asarray(self.io.joints_deg(), float)
-        if np.abs(q - self.home_deg).max() > HOME_TOL_START_DEG:
-            call("home", 120)
-            self.sleep(1.0)
-            away = float(np.abs(np.asarray(self.io.joints_deg(), float) - self.home_deg).max())
-            if away > HOME_TOL_DONE_DEG:
-                raise RuntimeError("arm is still %.1f deg from home after /grasp/home (dry run? driver?): not starting from an unknown pose" % away)
+        """Every run, and every cable of a multi-cable run, starts with the arm sent home (wherever it is) and the gripper fully open."""
+        call("home", 120)
+        self.sleep(1.0)
+        away = float(np.abs(np.asarray(self.io.joints_deg(), float) - self.home_deg).max())
+        if away > HOME_TOL_DEG:
+            raise RuntimeError("arm is still %.1f deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose" % away)
         if not call("open_gripper", 60):
             raise RuntimeError("could not open the gripper")
 
     def _perceive(self, call, snap):
-        if self.opts.mode in TWO_STAGE:
-            scan, fit = TWO_STAGE[self.opts.mode]
-            if not call(scan, 300):
-                raise RuntimeError(scan + " failed")
-            snap("03_close_view")
-            return call(fit, 300)
-        if not self.opts.skip_scan and not call("scan", 1500):
-            raise RuntimeError("scan failed")
-        if not call("color_target", 300):
-            raise RuntimeError("coarse colour-target stage failed")
-        if not call("view", 300):
-            raise RuntimeError("camera could not go over the target")
-        self.sleep(1.0)
+        scan, fit = TWO_STAGE[self.opts.mode]
+        if not call(scan, 300):
+            raise RuntimeError(scan + " failed")
         snap("03_close_view")
-        return call(MODE_SERVICE[self.opts.mode], 300)
+        return call(fit, 300)
 
     def run_one(self, run_dir, name):
         for sub in ("screenshots", "videos", "plots"):
@@ -183,18 +168,15 @@ class Pipeline:
         recorder = self.io.start_recorder(run_dir)
         try:
             snap("00_start")
-            if self.opts.mode in CONNECTOR_MODES:
-                self.io.set_node_params(connector=name or "")
+            self.io.set_node_params(connector=name or "")
             self._preflight(call)
             planned = self._perceive(call, snap)
             snap("04_after_grasp_plan")
             if not planned:
-                metrics["outcome"] = "STOPPED_BEFORE_GRASP: " + metrics["stages"][TWO_STAGE[self.opts.mode][1] if self.opts.mode in TWO_STAGE else MODE_SERVICE[self.opts.mode]]["message"]
+                metrics["outcome"] = "STOPPED_BEFORE_GRASP: " + metrics["stages"][TWO_STAGE[self.opts.mode][1]]["message"]
             elif not self.opts.grasp:
                 metrics["outcome"] = "PERCEPTION_ONLY: grasp computed, not requested"
             else:
-                if self.opts.mode == "strip" and not call("strip_refine", 300):
-                    raise RuntimeError("hover refit refused: no grasp")
                 call("allow_grasp", 20)
                 ok = call("execute", 600)
                 snap("05_after_grasp")

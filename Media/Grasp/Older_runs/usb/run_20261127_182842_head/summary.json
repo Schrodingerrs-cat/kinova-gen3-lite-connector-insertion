@@ -1,0 +1,15 @@
+{
+ "connectors": [
+  {
+   "connector": "usb_a",
+   "folder": "01_usb_a",
+   "outcome": "GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips",
+   "picked": false
+  }
+ ],
+ "not_run": [
+  "aux",
+  "power"
+ ],
+ "between": "pause"
+}

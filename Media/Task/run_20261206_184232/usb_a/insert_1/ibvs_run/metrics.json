@@ -1,0 +1,7 @@
+{
+  "outcome": "REACHED_SEATED_VIEW",
+  "message": "marker minus seated reference (centre px, side px): ([3.5, 1.7], np.float64(-0.3)); no seating sensor, not a verified insertion",
+  "duration_s": 26.9,
+  "observations": 314,
+  "final_distance_to_go_mm": 4.3
+}

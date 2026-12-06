@@ -1,0 +1,5 @@
+[   8.9 s] home -> OK: at home (was 209 deg away)
+[  10.1 s] open_gripper -> OK: gripper already open (-0.038 rad)
+[  45.2 s] color_scan -> FAILED: no sticker-sized colour marker above the table in the merged scan 20261206_175331 (marker clusters: [] points; larger than marker_max_extent_m are ignored)
+[  45.2 s] ERROR: RuntimeError: color_scan failed
+[  45.4 s] outcome: ERROR: RuntimeError: color_scan failed

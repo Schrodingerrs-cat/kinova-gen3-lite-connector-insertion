@@ -1,0 +1,1 @@
+identity: wrong: wanted aux but the most visible colour in the gripper is power (usb_a 53 px, aux 6 px, power 406 px)

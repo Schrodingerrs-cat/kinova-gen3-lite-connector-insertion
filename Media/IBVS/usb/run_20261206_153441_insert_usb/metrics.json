@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "marker 12 lost: failed to create timer: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/guard_condition.c:67",
+  "duration_s": 409.9,
+  "observations": 8050,
+  "final_distance_to_go_mm": 8.2
+}

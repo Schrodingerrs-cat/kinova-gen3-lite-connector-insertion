@@ -1,0 +1,91 @@
+{
+ "created": "2026-12-06T18:33:47",
+ "wires": {
+  "power": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.104 m, table 0.247 m",
+     "seconds": 75.1
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([10.5, -29.4], 0.0); no seating sensor, not a verified insertion [power -> power] (no seating sensor: not verified)",
+     "seconds": 66.5
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "aux": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.244 m",
+     "seconds": 70.3
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-15.0, 13.7], -0.7); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)",
+     "seconds": 70.2
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "usb_a": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.111 m, table 0.248 m",
+     "seconds": 68.2
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([1.6, -2.5], -1.5); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)",
+     "seconds": 71.4
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "COMPLETE",
+ "updated": "2026-12-06T18:40:49"
+}

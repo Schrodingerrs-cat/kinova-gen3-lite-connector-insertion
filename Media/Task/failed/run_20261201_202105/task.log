@@ -1,0 +1,2 @@
+[20:22:15] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.107 m, table 0.247 m
+[20:23:40] usb_a insert #1 -> FAILED(perception) STOPPED marker 12 lost: frames arrive but marker 12 is not in them (seen ids: [11]) [usb_a -> usb]

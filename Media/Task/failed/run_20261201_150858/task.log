@@ -1,0 +1,4 @@
+[15:10:11] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.123 m, table 0.248 m
+[15:12:13] power insert #1 -> OK ADVANCED_TO_DEPTH advanced 14.7 mm, taught depth 15.0 mm (no seating sensor: this is not a verified insertion) [power -> power] (no seating sensor: not verified)
+[15:12:13] power: DONE
+[15:12:13] run COMPLETE: {'power': 'done'}

@@ -1,0 +1,4 @@
+[20:48:20] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.111 m, table 0.249 m
+[20:48:48] power insert #1 -> FAILED(transient) NO_METRICS  [power -> power]
+[20:49:04] interrupted: arm stopped, state saved; --resume to continue
+[20:49:04] run INTERRUPTED: {'power': 'running'}

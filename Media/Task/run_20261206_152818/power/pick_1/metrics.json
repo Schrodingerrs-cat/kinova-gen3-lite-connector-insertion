@@ -1,0 +1,25 @@
+{
+ "started": "2026-12-06T15:30:09",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 1.6,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (0.012 rad)"
+  },
+  "color_scan": {
+   "ok": false,
+   "seconds": 43.0,
+   "message": "no blue marker pixels with depth in any of the 6 scan views: is the power cable (with its sticker) in the crib?"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: color_scan failed",
+ "seconds_total": 46.1
+}

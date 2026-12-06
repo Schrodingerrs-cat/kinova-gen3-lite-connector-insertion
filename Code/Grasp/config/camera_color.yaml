@@ -1,0 +1,9 @@
+# D405 white balance, loaded by run_ros.sh (rs_launch.py config_file:=): AUTO, set explicitly. 2026-12-06.
+# Why explicitly: a fixed white balance (4600 K) was loaded at the camera start of 2026-12-06 14:59 and the whole image turned orange (the white panel read (253, 189, 139) in R, G, B;
+# on 2026-12-01 with auto it read about (180, 206, 235) in every frame from 13:29 to 20:32). The green, blue and pink colour ranges of cables.yaml found nothing in 6 runs.
+# Removing the file was NOT enough (restart at 15:28: panel still (253, 188, 139)): the D405 keeps its options between driver restarts, so manual stays on until auto is set again.
+# The D405 has one sensor ("Depth Module"): its colour controls are probably depth_module.* (not verified); both name families are given, the driver takes the ones it has
+# (rs_launch.py prints a harmless "not supported" warning for names it does not list).
+# Once the panel reads bluish-white again in the saved frames, this file can stay (it is harmless) or be dropped; a fixed white balance needs the colour ranges re-measured first.
+depth_module.enable_auto_white_balance: true
+rgb_camera.enable_auto_white_balance: true

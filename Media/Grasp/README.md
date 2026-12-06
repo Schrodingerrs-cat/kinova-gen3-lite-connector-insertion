@@ -1,6 +1,14 @@
 # Grasp media and history (real arm)
 
-**Layout:** the latest runs sit directly in this folder (`run_20261107_142037_green_sticker_grasp`, the last grasp that worked; `run_20261107_image_mode_offline_validation`, the offline checks of the head / cloud modes, partially successful so it stays active); `Failed_runs/` holds every failed run and the plan outputs of failed attempts (`node_plan_outputs/`); `archive/` holds older runs, older raw scans (`scans/`) and the OK plan outputs. `work/` is the live scratch output of the node (scans, plan frames; not in git). Runs are never deleted when superseded, they move to `archive/` (rules: `../RULES.md`).
+**Layout (2026-12-02):**
+- `power/`: single-cable runs of the power cable from 2026-12-01. `usb/`, `aux/` are created the same way when a single-cable run of that cable exists (none from 2026-12-01).
+- `all/`: runs of 2026-12-01 that are not tied to one cable (several cables in one run: `01_usb_a`, `02_aux`, `03_power` inside the run folder).
+- `Older_runs/usb/`: single-cable usb_a runs before 2026-12-01 (2026-11-21 CAD, 2026-11-27 head). `Older_runs/all/`: the 2026-11-07 / 2026-11-10 runs (cable not recorded in their metrics) and the multi-cable runs of 2026-11-27.
+- `Failed_runs/`: every analysed failed run and the plan outputs of failed attempts (`node_plan_outputs/`), unchanged. `archive/`: older runs, older raw scans (`scans/`) and the OK plan outputs, unchanged.
+- `work/`: the live scratch output of the node (scans, plan frames; not in git). `summary_plots/`: charts.
+- `reorg_20261202_moves.tsv`: every folder moved in this reorganisation (from, to). Nothing was deleted.
+- New runs of `run_grasp.sh` are still written directly into this folder as `run_<time>_<mode>` and have to be moved into `power/`, `usb/`, `aux/` or `all/` by hand.
+Runs are never deleted when superseded (rules: `../RULES.md`). The run paths in the table below are the folder names; find a run by name with `ls */run_<id>* Older_runs/*/run_<id>*`.
 Same layout/rules as `../RULES.md` (this category is not covered there by name; treated like IBVS runs). Newest last.
 
 | Date | Run ID | Objective | Change | Outcome | Key metrics | Evidence | Next |

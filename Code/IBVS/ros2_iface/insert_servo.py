@@ -258,16 +258,21 @@ def wait_for_move(r, sent, stall_after=0.5, below=0.25, hold=0.4, min_speed=0.00
             low_since = None
 
 
-def release(r):
-    """Open the gripper. Never raises. True if the gripper answered. Backing off while still gripping would pull the plug out again."""
+def release(r, position=0.0):
+    """Open the gripper to `position` (0 = fully open). Never raises. True if the gripper answered. Backing off while still gripping would pull the plug out again."""
     try:
-        print("opening the gripper", flush=True)
-        r.gripper(0.0)
+        print("opening the gripper (position %.2f)" % position, flush=True)
+        r.gripper(position)
         time.sleep(0.8)
         return True
     except Exception as e:
         print("WARNING: the gripper did not answer (%s): not backing off, the plug would come out with the arm" % e, flush=True)
         return False
+
+
+def open_fully(r):
+    """After the back-off: open all the way. At the wall the fingers only open part-way (--release-open), fully open they hit the neighbouring cables."""
+    release(r, 0.0)
 
 
 def back_off(r, T_EC, hold_R, distance, speed):
@@ -586,6 +591,7 @@ def main():
     ap.add_argument("--teach-standoff-mm", type=float, default=10.0, help="with --teach-seated: stop this far before the entrance goal (the plug may stick out further than when the goal was taught), then go in on commands")
     ap.add_argument("--command-file", type=pathlib.Path, default=pathlib.Path("/tmp/insert_command"), help="where --teach-seated reads its commands")
     ap.add_argument("--back-out-only", action="store_true", help="only back straight out by --back-off-m from where the arm is (after a run that ended at the wall)")
+    ap.add_argument("--release-open", type=float, default=0.4, help="gripper position for the first release at the wall (0 open ... 0.8 closed); after the back-off it opens fully. Fully open at the wall, the fingers knock the neighbouring cables")
     ap.add_argument("--no-release", action="store_true", help="after a successful push keep holding the plug (the back-off would pull it out again)")
     ap.add_argument("--back-off-m", type=float, default=0.15, help="after reaching the socket entrance, back straight out this far before anything else (0 = stay)")
     ap.add_argument("--stepwise", action="store_true", help="stop after every chunk to look again (default: continuous, re-plans on every frame while moving)")
@@ -708,16 +714,20 @@ def main():
             outcome = "REACHED_SEATED_VIEW" if engaged else "NOT_AT_SEATED_VIEW"
             note = "marker minus seated reference (centre px, side px): %s; no seating sensor, not a verified insertion" % (err,)
             print("%s: %s" % (outcome, note), flush=True)
-            opened = a.no_release or release(r)                  # always let go before backing off: backing off while gripping pulls the plug out again
+            opened = a.no_release or release(r, a.release_open)                  # always let go before backing off: backing off while gripping pulls the plug out again
             if a.back_off_m > 0 and (opened or a.no_release):
                 back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
+            if opened and not a.no_release:
+                open_fully(r)
             REC.close(outcome, note)
             return
         if a.teach_seated:
             outcome = interactive_seated(r, T_EC, hold_R, a.wire, w, a.command_file, REC.dir, tip_now, L)
-            opened = release(r) if outcome == "TAUGHT_SEATED" else True
+            opened = release(r, a.release_open) if outcome == "TAUGHT_SEATED" else True
             if a.back_off_m > 0 and opened:
                 back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
+            if outcome == "TAUGHT_SEATED" and opened:
+                open_fully(r)
             REC.close(outcome, "taught with a person in the loop")
             return
         f = (r._info.k[0] + r._info.k[4]) / 2
@@ -742,10 +752,13 @@ def main():
             note = "advanced %.1f mm, taught depth %.1f mm (no seating sensor: this is not a verified insertion)" % (advance * 1e3, push)
             print("%s: %s" % (outcome, note), flush=True)
         opened = True
-        if push and push > 0 and not a.no_release:
-            opened = release(r)
+        released = bool(push and push > 0 and not a.no_release)
+        if released:
+            opened = release(r, a.release_open)
         if a.back_off_m > 0 and opened:
             back_off(r, T_EC, hold_R, a.back_off_m, a.speed)
+        if released and opened:
+            open_fully(r)
         REC.close(outcome, note)
     except BaseException as e:
         try:

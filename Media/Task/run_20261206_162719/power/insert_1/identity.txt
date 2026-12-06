@@ -1,0 +1,1 @@
+identity: ok: power is the most visible colour (usb_a 4 px, aux 1 px, power 5433 px)

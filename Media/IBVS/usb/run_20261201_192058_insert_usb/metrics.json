@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "wall giving way: the tool advanced 9.9 mm but the marker only got 3.9 mm closer (plug pushing the board or sliding on it)",
+  "duration_s": 21.2,
+  "observations": 370,
+  "final_distance_to_go_mm": 49.8
+}

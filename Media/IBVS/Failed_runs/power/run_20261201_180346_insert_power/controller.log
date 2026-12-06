@@ -1,0 +1,11 @@
+1796166227.445630 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [-35.0, -84.6, 78.2, -83.9, 73.9, -91.6] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 35 mm, farthest reach 456 mm, 182 samples, collision-free: True
+duration 22.4 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.31, -82.07, 134.23, -49.19, 122.34, -66.74] | max error to target 0.11 deg
+1796166251.245840 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+WARNING: fingertips not found (0 of 15 frames): insertion goal not adjusted for the plug position
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/run_20261201_180346_insert_power
+references: pre-insertion ([409, 225], 38) -> entrance ([452.8, 253.0], 95.3) -> seated ([456.0, 267.2], 98.3) (marker centre px, side px)
+STOPPED: marker 10 lost: frames arrive but marker 10 is not in them (seen ids: [12])

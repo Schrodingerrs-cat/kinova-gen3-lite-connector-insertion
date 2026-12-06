@@ -65,3 +65,30 @@ def test_normal_move_passes():
     arm = make()
     arm.go_joints(GOTO)
     assert len(arm.r.sent) == 1
+
+
+class PlanRobot(FakeRobot):
+    """ik / line_path stubs: the pre-grasp joint solution and where each straight line ends."""
+    def __init__(self, q_pre, ends):
+        super().__init__(np.array(HOME, float))
+        self.q_pre, self.ends = np.array(q_pre, float), list(ends)
+
+    def ik(self, T, seed):
+        return self.q_pre
+
+    def line_path(self, T, q_from):
+        return [np.radians(self.ends.pop(0))] * 3
+
+
+def plan(q_pre, descent_end, lift_end):
+    arm = Arm(PlanRobot(q_pre, [descent_end, lift_end]), CFG["motion"], np.eye(4), -1.0, 0.8)
+    return arm.plan_chain(np.eye(4), np.eye(4), np.eye(4), 360)
+
+
+def test_a_candidate_needing_a_joint_beyond_its_limit_is_infeasible_so_the_next_one_gets_tried():
+    ok = [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+    assert plan(ok, ok, ok)[1] == "ok"
+    p, why = plan([3.0, -3.1, 93.4, -88.5, -87.7, -146.4], ok, ok)      # joint 6 at -146.4: the aux run that aborted instead of trying the other jaw flip
+    assert p is None and "pre-grasp" in why and "joint 6" in why
+    p, why = plan(ok, [3.0, -3.1, 93.4, -88.5, -87.7, -150.0], ok)
+    assert p is None and "descent" in why and "joint 6" in why

@@ -1,0 +1,4 @@
+[20:50:40] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.110 m, table 0.251 m
+[20:52:19] usb_a insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([8.0, -0.8], -0.5); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)
+[20:52:19] usb_a: DONE
+[20:52:19] run COMPLETE: {'usb_a': 'done'}

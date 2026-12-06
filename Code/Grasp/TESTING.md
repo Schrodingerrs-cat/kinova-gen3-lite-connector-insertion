@@ -1,5 +1,8 @@
 # Testing every mode on the robot, terminal by terminal
 
+> **2026-12-03: only head mode is left** (`cad`, `strip`, `model`, `cloud` archived: `archive/modes_20261203/README.md`). Only the `--mode head` commands below still work; run it with `./run_grasp.sh --grasp head usb_a aux power`.
+
+
 Status of each mode before you start: `head` (the default, grid search) ran on the arm 4 times on 2026-11-10 and `cloud` once (n = 1 each). The sticker mode is archived (`archive/sticker_mode_20261110/`).
 The e-stop stays in reach for every real-motion step. Settings in `config/grasp.yaml` are read when the node starts, so after editing one, stop Terminal 1 (Ctrl-C) and start it again.
 
@@ -48,6 +51,7 @@ python3 ros2_iface/run_pipeline.py $RUN --skip-scan --mode head
 python3 ros2_iface/run_pipeline.py $RUN --skip-scan --mode cloud
 python3 ros2_iface/run_pipeline.py $RUN --mode cad --connector micro_jack          # one cable, found by its predefined spot
 python3 ros2_iface/run_pipeline.py $RUN --mode cad --connector usb_a micro_jack --grasp   # two cables in turn; --between pause|release|stop (default pause: you take the cable, press Enter)
+python3 ros2_iface/run_pipeline.py $RUN --mode head --connector aux                          # head mode: scan for the pink sticker, 3 translation-only views, grid search (usb_a green, aux pink, power blue)
 python3 ros2_iface/run_pipeline.py $RUN --mode strip --connector usb_a                  # strip mode: strip + stickers, 3 close views, rectangle, gates (no --grasp: never goes to the pre-grasp)
 python3 ros2_iface/run_pipeline.py $RUN --mode strip --connector usb_a --grasp   # the sticker in usb_a's slot on the crib; hover refit, then the grasp
 python3 ros2_iface/run_pipeline.py $RUN --mode cad                   # no scan stage: sticker, 3 close views, fit, place. Connector: ros2 param set /grasp_node connector micro_jack (default: connectors.yaml active). Several stickers in view: ros2 param set /grasp_node hint 0.26,-0.02

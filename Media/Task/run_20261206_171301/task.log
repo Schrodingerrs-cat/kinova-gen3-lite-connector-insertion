@@ -1,0 +1,16 @@
+[17:13:02] next cable: usb_a (random, not finished: ['usb_a', 'aux', 'power'])
+[17:14:15] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.247 m
+[17:15:16] usb_a insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([16.0, 10.0], np.float64(-1.1)); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)
+[17:15:16] usb_a: DONE
+[17:15:16] next cable: power (random, not finished: ['aux', 'power'])
+[17:16:23] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.247 m
+[17:17:15] power insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([8.5, -22.4], -1.0); no seating sensor, not a verified insertion [power -> power] (no seating sensor: not verified)
+[17:17:15] power: DONE
+[17:17:15] next cable: aux (random, not finished: ['aux'])
+[17:18:26] aux pick #1 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[17:18:38] recover (empty gripper) -> OK
+[17:19:51] aux pick #2 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[17:20:03] recover (empty gripper) -> OK
+[17:20:07] aux: pick out of attempts (2)
+[17:20:07] recover (empty gripper) -> OK
+[17:20:07] run INCOMPLETE: {'usb_a': 'done', 'power': 'done', 'aux': 'failed'}

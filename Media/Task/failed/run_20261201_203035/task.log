@@ -1,0 +1,14 @@
+[20:30:37] usb_a pick #1 -> FAILED(transient) ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[20:30:37] recover (empty gripper) -> OK
+[20:30:41] usb_a pick #2 -> FAILED(transient) ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[20:30:41] recover (empty gripper) -> OK
+[20:30:47] usb_a pick #3 -> FAILED(transient) ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[20:30:47] recover (empty gripper) -> OK
+[20:30:55] usb_a: pick out of attempts (3)
+[20:30:55] recover (empty gripper) -> OK
+[20:30:57] aux pick #1 -> FAILED(transient) ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[20:30:57] recover (empty gripper) -> OK
+[20:31:01] aux pick #2 -> FAILED(transient) ERROR: RuntimeError: arm is still 7.3 deg from home after /grasp/home: the grasp node is in dry run (restart ./run_ros.sh dry_run:=false) or the driver is down; not starting from an unknown pose
+[20:31:01] recover (empty gripper) -> OK
+[20:31:01] interrupted: arm stopped, state saved; --resume to continue
+[20:31:01] run INTERRUPTED: {'usb_a': 'failed', 'aux': 'running'}

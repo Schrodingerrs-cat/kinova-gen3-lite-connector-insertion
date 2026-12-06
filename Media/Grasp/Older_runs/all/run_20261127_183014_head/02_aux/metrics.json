@@ -1,0 +1,40 @@
+{
+ "started": "2026-11-27T18:31:39",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "aux",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 2.8,
+   "message": "at home (was 59 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.000 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 51.5,
+   "message": "cable at [256. -30.] mm from the point cloud; 3 views over it, frames in 20261127_183220"
+  },
+  "color_grasp": {
+   "ok": true,
+   "seconds": 0.6,
+   "message": "cloud mode (search ON, faces larger, extents from sticker): sticker 19.5 x 7.5 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 19.5 mm wide, TCP (251.0, -26.4, -7.0) mm, jaw (0.91, -0.41), opening 31.5 mm (run 20261127_183235)"
+  },
+  "allow_grasp": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "grasp motion ENABLED (needs dry_run:=false too)"
+  },
+  "execute": {
+   "ok": false,
+   "seconds": 0.2,
+   "message": "joint target outside the limits, not moving: joint 6 at -146.4 deg, usable limit 146.0"
+  }
+ },
+ "outcome": "GRASP_FAILED: joint target outside the limits, not moving: joint 6 at -146.4 deg, usable limit 146.0",
+ "seconds_total": 56.7
+}

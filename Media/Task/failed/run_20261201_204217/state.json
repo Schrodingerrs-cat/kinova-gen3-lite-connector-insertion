@@ -1,0 +1,34 @@
+{
+ "created": "2026-12-01T20:42:18",
+ "wires": {
+  "power": {
+   "status": "running",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.110 m, table 0.247 m",
+     "seconds": 67.4
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "NO_METRICS  [power -> power]",
+     "seconds": 87.1
+    }
+   ],
+   "resumes": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-01T20:47:06"
+}

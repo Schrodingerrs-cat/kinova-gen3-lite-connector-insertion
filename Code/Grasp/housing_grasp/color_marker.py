@@ -16,7 +16,28 @@ def marker_mask(bgr, g):
     h0, h1 = g["h"]  # OpenCV hue 0-179; a range that wraps past 179 (red) is written with h0 > h1, e.g. [170, 10]
     hue = (hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) if h0 <= h1 else (hsv[..., 0] >= h0) | (hsv[..., 0] <= h1)
     m = hue & (hsv[..., 1] >= g["s_min"]) & (hsv[..., 2] >= g["v_min"])
-    return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+    return blob_filter(hsv, m, g) if "blob_median_h" in g else m
+
+
+def blob_filter(hsv, m, g):
+    """Colours that touch in hue (green sticker 84-99, blue plug 100-107) overlap in a few percent of their pixels, so a hue range alone takes the edge of the blue plug for green.
+    All pixels of the colour group g['blob_group'] (green AND blue) are grouped into blobs first; a blob counts for this cable only if its MEDIAN hue is in g['blob_median_h']
+    and it has at least g['blob_min_px'] pixels. Returns the pixels of m inside the accepted blobs."""
+    grp, h = g["blob_group"], hsv[..., 0]
+    cand = ((h >= grp["h"][0]) & (h <= grp["h"][1]) & (hsv[..., 1] >= grp["s_min"]) & (hsv[..., 2] >= grp["v_min"])).astype(np.uint8)
+    cand = cv2.morphologyEx(cand, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    k = grp["grow_px"]
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(cand, np.ones((k, k), np.uint8)), connectivity=8)   # grown, so a plug and its edge pixels stay one blob
+    lo, hi = g["blob_median_h"]
+    keep = np.zeros(m.shape, bool)
+    for i in range(1, n):
+        x, y, w, hh = st[i, :4]
+        blob = lab[y:y + hh, x:x + w] == i
+        px = blob & (cand[y:y + hh, x:x + w] > 0)
+        if px.sum() >= g["blob_min_px"] and lo <= np.median(h[y:y + hh, x:x + w][px]) <= hi:
+            keep[y:y + hh, x:x + w] |= blob
+    return m & keep
 
 
 def nearest_blob(mask, K, T_BC, target, min_px=30):
@@ -393,3 +414,15 @@ def sticker_candidates(rect, c, g, finger_w, max_open, margin, drop, search=True
                 out.append(dict(p=np.r_[rect["center_xy"] + perp * off, c[2] - drop], jaw=np.r_[j, 0.0], width_m=float(ext_jaw), open_width_m=float(open_w),
                                 face_width_m=float(ext_perp), cost=float(prior + 0.3 * centring + g["yaw_penalty"] * abs(yaw) / 45.0), offset_m=float(off), edge=edge, yaw_deg=float(yaw)))
     return sorted(out, key=lambda d: d["cost"])
+
+
+def support_height(P, c, ring, floor_z, top_z, band=0.003):
+    """Height (m) of the surface the plug stands on: the most common 3 mm level of the points in the xy ring around c, between floor_z (table) and top_z (plug top). None if too few points."""
+    r = np.linalg.norm(P[:, :2] - c[:2], axis=1)
+    z = P[(r > ring[0]) & (r < ring[1]), 2]
+    z = z[(z > floor_z) & (z < top_z)]
+    if len(z) < 200:
+        return None
+    hist, edges = np.histogram(z, bins=np.arange(z.min(), z.max() + 2 * band, band))
+    k = hist.argmax()
+    return float(np.median(z[(z >= edges[k]) & (z < edges[k] + band)]))

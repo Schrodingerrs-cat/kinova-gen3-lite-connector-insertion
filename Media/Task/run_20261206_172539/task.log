@@ -1,0 +1,5 @@
+[17:25:44] next cable: aux (random, not finished: ['aux'])
+[17:27:01] aux pick #1 -> FAILED(unsafe) GRASP_FAILED: grasp NOT held: fingers closed on nothing and the wrist camera sees nothing between the tips
+[17:27:09] recover (empty gripper) -> OK
+[17:27:21] interrupted: arm stopped, state saved; --resume to continue
+[17:27:21] run INTERRUPTED: {'aux': 'running'}

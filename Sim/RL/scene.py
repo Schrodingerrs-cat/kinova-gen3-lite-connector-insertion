@@ -21,6 +21,11 @@ def _box(body, pos, half, rgba=(0.6, 0.6, 0.65, 1), name=None):
     return body.add_geom(type=BOX, pos=pos, size=half, rgba=rgba, name=name, friction=[0.4, 0.005, 0.0001])
 
 
+Q_Z2Y = [np.sqrt(0.5), np.sqrt(0.5), 0, 0]   # +90 deg about x: geom z axis -> -y. Quaternions, because URDF import switches the spec to radians
+MARKER, MARKER_UP = 0.030, 0.050   # 30 mm ArUco marker ~50 mm above each socket (visual only; UNCALIBRATED placement)
+BOARD_P0 = np.array([0.0, WALL_Y, SOCKET_Z])  # board frame origin; board is a mocap body so its pose can be randomised per episode
+
+
 BOARD_P0 = np.array([0.0, WALL_Y, SOCKET_Z])  # board frame origin; board is a mocap body so its pose can be randomised per episode
 
 
@@ -44,6 +49,9 @@ def add_wall(spec, clearance):
     for lo, hi in zip(edges[::2], edges[1::2]):
         if hi - lo > 1e-6:
             _box(board, ((lo + hi) / 2, WALL_T / 2, 0), ((hi - lo) / 2, WALL_T / 2, band), wall)
+    for c in CONN.values():   # visual-only marker: white border + black square, no collision
+        for half, rgba, off in ((MARKER / 2 + 0.004, (1, 1, 1, 1), -0.0004), (MARKER / 2, (0.05, 0.05, 0.05, 1), -0.0008)):
+            board.add_geom(type=BOX, pos=(c["x"], off, MARKER_UP), size=(half, 0.0002, half), rgba=rgba, contype=2, conaffinity=0)   # contype 2 + conaffinity 0: collides with nothing but is not discarded by the URDF compiler option
     _box(board, (0, WALL_T / 2, band + 0.04), (0.125, WALL_T / 2, 0.04), wall)
     _box(board, (0, WALL_T / 2, -band - 0.09), (0.125, WALL_T / 2, 0.09), wall)
 
@@ -64,9 +72,10 @@ def add_plug(spec, conn, pos, quat, hand=False):
         p.add_freejoint()
     tl, bl = c["tip_len"], c["body_len"]
     fr = [0.4, 0.005, 0.0001]
-    if c.get("round"):
-        p.add_geom(type=CYL, pos=[0, tl / 2, 0], euler=[90, 0, 0], size=[c["tip"][0] / 2, tl / 2, 0], rgba=[0.1, 0.7, 0.2, 1], friction=fr, mass=0.002)
-        p.add_geom(type=CYL, pos=[0, -bl / 2, 0], euler=[90, 0, 0], size=[c["body"][0] / 2, bl / 2, 0], rgba=[0.1, 0.7, 0.2, 1], friction=fr, mass=0.004)
+    if c.get("round"):   # capsules: cylinder-vs-box collision is unstable; real jack tips are rounded anyway
+        rt, rb = c["tip"][0] / 2, c["body"][0] / 2
+        p.add_geom(type=CAP, pos=[0, tl / 2, 0], quat=Q_Z2Y, size=[rt, (tl - 2 * rt) / 2, 0], rgba=[0.1, 0.7, 0.2, 1], friction=fr, mass=0.002)
+        p.add_geom(type=CAP, pos=[0, -bl / 2, 0], quat=Q_Z2Y, size=[rb, (bl - 2 * rb) / 2, 0], rgba=[0.1, 0.7, 0.2, 1], friction=fr, mass=0.004)
     else:
         p.add_geom(type=BOX, pos=[0, tl / 2, 0], size=[c["tip"][0] / 2, tl / 2, c["tip"][1] / 2], rgba=[0.1, 0.4, 0.9, 1], friction=fr, mass=0.002)
         p.add_geom(type=BOX, pos=[0, -bl / 2, 0], size=[c["body"][0] / 2, bl / 2, c["body"][1] / 2], rgba=[0.1, 0.4, 0.9, 1], friction=fr, mass=0.006)
@@ -78,10 +87,10 @@ def add_cable(spec, plug, y0, length, curl):
     far end is free"""
     n, r = CABLE["n"], CABLE["radius"]
     seg = length / n
-    dth = np.degrees(curl / n)
+    th = curl / n; qz = [np.cos(th / 2), 0, 0, np.sin(th / 2)]
     parent = plug
     for i in range(n):
-        kw = dict(pos=[0, y0, 0]) if i == 0 else dict(pos=[0, -seg, 0], euler=[0, 0, dth])
+        kw = dict(pos=[0, y0, 0]) if i == 0 else dict(pos=[0, -seg, 0], quat=qz)
         b = parent.add_body(name=f"cable{i}", **kw)
         b.add_joint(type=mujoco.mjtJoint.mjJNT_BALL, stiffness=CABLE["stiff"], damping=CABLE["damp"], armature=1e-5)
         b.add_geom(type=CAP, fromto=[0, 0, 0, 0, -seg, 0], size=[r, 0, 0], rgba=[0.15, 0.15, 0.15, 1], mass=CABLE["mass"] / n, friction=[CABLE.get('friction', 0.5), 0.005, 0.0001])

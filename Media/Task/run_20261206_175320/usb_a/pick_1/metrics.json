@@ -1,0 +1,25 @@
+{
+ "started": "2026-12-06T17:54:06",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "usb_a",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.030 rad)"
+  },
+  "color_scan": {
+   "ok": false,
+   "seconds": 30.1,
+   "message": "no green marker pixels with depth in any of the 6 scan views: is the usb_a cable (with its sticker) in the crib?"
+  }
+ },
+ "outcome": "ERROR: RuntimeError: color_scan failed",
+ "seconds_total": 31.6
+}

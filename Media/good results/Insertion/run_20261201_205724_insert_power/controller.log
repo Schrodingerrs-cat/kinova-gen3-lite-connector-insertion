@@ -1,0 +1,51 @@
+1796176645.139934 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [21.4, -15.2, 119.8, -90.0, -45.2, -71.6] 
+target home deg: [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+route: lowest point 70 mm, farthest reach 419 mm, 103 samples, collision-free: True
+duration 12.5 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [2.93, -3.16, 93.53, -88.51, -87.74, -82.63] | max error to target 0.12 deg
+1796176658.921215 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [2.9, -3.2, 93.5, -88.5, -87.6, -82.6] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 467 mm, 366 samples, collision-free: True
+duration 45.5 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.2, -82.2, 134.21, -49.22, 122.32, -66.74] | max error to target 0.20 deg
+1796176706.052805 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+WARNING: fingertips not found (0 of 15 frames): insertion goal not adjusted for the plug position
+plug tip in the camera frame: left-right +7.0, up-down +37.2, out 126.0 mm (no taught grasp yet: re-teach seated to record it)
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/run_20261201_205724_insert_power
+references: pre-insertion ([409, 225], 38) -> entrance ([452.8, 253.0], 95.3) -> seated ([456.0, 267.2], 98.3) (marker centre px, side px)
+[ WARN:16@1.412] global cap.cpp:212 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+WARNING: webcam /dev/video8 did not open: not recording it
+pre-insertion: marker 45 px, still 75.7 mm to go, camera-frame offset (mm) [-55.2  -0.6 -51.8], tool height 119 mm
+pre-insertion: marker 45 px, still 76.2 mm to go, camera-frame offset (mm) [-55.9  -2.3 -51.8], tool height 118 mm
+pre-insertion: marker 43 px, still 59.5 mm to go, camera-frame offset (mm) [-42.4  -2.4 -41.7], tool height 117 mm
+pre-insertion: marker 42 px, still 41.4 mm to go, camera-frame offset (mm) [-29.2  -3.1 -29.2], tool height 116 mm
+pre-insertion: marker 37 px, still 7.2 mm to go, camera-frame offset (mm) [-2.1 -1.   6.8], tool height 117 mm
+insertion: marker 38 px, still 212.8 mm to go, camera-frame offset (mm) [-23.1 -17.2 210.8], tool height 116 mm
+insertion: marker 38 px, still 208.2 mm to go, camera-frame offset (mm) [-22.5 -17.  206.2], tool height 116 mm
+insertion: marker 39 px, still 202.3 mm to go, camera-frame offset (mm) [-11.4  -9.9 201.7], tool height 123 mm
+insertion: marker 38 px, still 210.8 mm to go, camera-frame offset (mm) [ -1.1  -1.6 210.8], tool height 131 mm
+insertion: marker 38 px, still 208.4 mm to go, camera-frame offset (mm) [  2.8  -1.  208.4], tool height 131 mm
+insertion: marker 39 px, still 201.8 mm to go, camera-frame offset (mm) [  1.4  -1.3 201.8], tool height 131 mm
+insertion: marker 41 px, still 183.1 mm to go, camera-frame offset (mm) [  2.2  -3.  183. ], tool height 131 mm
+insertion: marker 43 px, still 168.2 mm to go, camera-frame offset (mm) [  3.3  -0.4 168.2], tool height 133 mm
+insertion: marker 44 px, still 161.1 mm to go, camera-frame offset (mm) [  0.8  -0.3 161.1], tool height 133 mm
+insertion: marker 44 px, still 161.1 mm to go, camera-frame offset (mm) [  2.5  -1.4 161.1], tool height 132 mm
+insertion: marker 46 px, still 149.8 mm to go, camera-frame offset (mm) [  2.1  -0.7 149.7], tool height 133 mm
+insertion: marker 49 px, still 131.9 mm to go, camera-frame offset (mm) [  2.4  -0.3 131.9], tool height 134 mm
+insertion: marker 53 px, still 109.2 mm to go, camera-frame offset (mm) [1.000e-01 7.000e-01 1.092e+02], tool height 135 mm
+insertion: marker 53 px, still 111.5 mm to go, camera-frame offset (mm) [ 1.000e-01 -6.000e-01  1.115e+02], tool height 134 mm
+insertion: marker 54 px, still 103.4 mm to go, camera-frame offset (mm) [  1.    1.  103.4], tool height 136 mm
+insertion: marker 59 px, still 85.1 mm to go, camera-frame offset (mm) [ 1.2  0.2 85.1], tool height 136 mm
+insertion: marker 69 px, still 52.8 mm to go, camera-frame offset (mm) [-0.5  1.8 52.7], tool height 137 mm
+insertion: marker 75 px, still 36.4 mm to go, camera-frame offset (mm) [-0.   0.6 36.4], tool height 136 mm
+insertion: marker 80 px, still 26.7 mm to go, camera-frame offset (mm) [-1.4 -0.6 26.6], tool height 135 mm
+insertion: marker 84 px, still 19.3 mm to go, camera-frame offset (mm) [-0.3  0.2 19.3], tool height 136 mm
+insertion: marker 85 px, still 16.1 mm to go, camera-frame offset (mm) [-0.1 -1.  16.1], tool height 135 mm
+at the socket entrance (power)
+seated: marker 88 px, still 16.4 mm to go, camera-frame offset (mm) [ 0.9  0.4 16.3], tool height 135 mm
+seated: marker 99 px, still 0.8 mm to go, camera-frame offset (mm) [ 0.7 -0.2 -0.3], tool height 135 mm
+NOT_AT_SEATED_VIEW: marker minus seated reference (centre px, side px): ([-2.5, -19.9], 0.5); no seating sensor, not a verified insertion
+opening the gripper
+backing off 150 mm

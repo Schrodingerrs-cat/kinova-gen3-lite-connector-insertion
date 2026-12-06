@@ -1,0 +1,24 @@
+{
+ "connectors": [
+  {
+   "connector": "usb_a",
+   "folder": "01_usb_a",
+   "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.259 m",
+   "picked": true
+  },
+  {
+   "connector": "aux",
+   "folder": "02_aux",
+   "outcome": "STOPPED_BEFORE_GRASP: close view 0: only 0 marker points (need 15): camera not over the sticker?",
+   "picked": false
+  },
+  {
+   "connector": "power",
+   "folder": "03_power",
+   "outcome": "STOPPED_BEFORE_GRASP: close view 0: head cloud has only 57 points (need 100)",
+   "picked": false
+  }
+ ],
+ "not_run": [],
+ "between": "pause"
+}

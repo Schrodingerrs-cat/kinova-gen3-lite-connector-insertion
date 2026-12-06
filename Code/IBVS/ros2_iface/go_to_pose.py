@@ -35,7 +35,7 @@ MARGIN_ABOVE_TABLE_M, MAX_REACH_M = .03, .50     # height limit = the real table
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pose", choices=("post_grasp", "home"), default="post_grasp")
-    ap.add_argument("--speed-scale", type=float, default=2.)
+    ap.add_argument("--speed-scale", type=float, default=7.5, help="joint speed = 5 x this, deg/s (7.5 = 37.5; the scan averages 25, grasp.yaml motion.joint_speed_deg_s; was 2)")
     ap.add_argument("--dry", action="store_true", help="plan and report only")
     a = ap.parse_args()
     grasp = yaml.safe_load((ROOT.parent / "Grasp" / "config" / "grasp.yaml").read_text())

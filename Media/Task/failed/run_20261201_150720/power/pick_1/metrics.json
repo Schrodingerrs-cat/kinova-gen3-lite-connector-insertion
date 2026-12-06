@@ -1,0 +1,30 @@
+{
+ "started": "2026-12-01T15:07:21",
+ "grasp_requested": false,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 7.6,
+   "message": "at home (was 178 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.022 rad)"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 51.9,
+   "message": "cable at [258.  14.] mm from the point cloud; 3 views over it, frames in 20261201_150807"
+  },
+  "color_grasp": {
+   "ok": true,
+   "seconds": 0.8,
+   "message": "cloud mode (search ON, faces larger, extents from sticker): sticker 39.0 x 22.5 mm; 30 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 39.0 mm wide, TCP (250.3, 20.0, -7.0) mm, jaw (-0.05, 1.00), opening 46.5 mm (run 20261201_150822)"
+  }
+ },
+ "outcome": "PERCEPTION_ONLY: grasp computed, not requested",
+ "seconds_total": 61.6
+}

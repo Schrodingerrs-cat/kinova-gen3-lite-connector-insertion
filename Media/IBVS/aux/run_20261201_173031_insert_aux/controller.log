@@ -1,0 +1,27 @@
+1796164231.854739 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [33.5, -78.0, 132.1, -54.3, 118.3, -72.5] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 402 mm, 22 samples, collision-free: True
+duration 2.5 s at speed scale 2.0
+result: Goal successfully reached! | final joints deg: [36.2, -82.19, 134.26, -49.17, 122.27, -66.76] | max error to target 0.19 deg
+1796164235.363539 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+plug between the fingers at x = 464.2 px (goal taught at 467.0): insertion goal moved -2.8 px sideways
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/run_20261201_173031_insert_aux
+references: pre-insertion ([395, 203], 42) -> entrance ([454.2, 272.0], 103.0) -> seated ([476.0, 269.8], 104.0) (marker centre px, side px)
+pre-insertion: marker 45 px, still 52.4 mm to go, camera-frame offset (mm) [ 42.9  24.5 -17.5], tool height 119 mm
+pre-insertion: marker 44 px, still 53.3 mm to go, camera-frame offset (mm) [ 44.1  24.3 -17.4], tool height 118 mm
+pre-insertion: marker 45 px, still 49.1 mm to go, camera-frame offset (mm) [ 40.2  22.1 -17.5], tool height 117 mm
+pre-insertion: marker 44 px, still 41.4 mm to go, camera-frame offset (mm) [ 34.4  18.2 -14.1], tool height 113 mm
+pre-insertion: marker 43 px, still 29.3 mm to go, camera-frame offset (mm) [24.8 12.9 -9. ], tool height 107 mm
+pre-insertion: marker 42 px, still 1.4 mm to go, camera-frame offset (mm) [-1.4  0.   0. ], tool height 94 mm
+insertion: marker 42 px, still 190.0 mm to go, camera-frame offset (mm) [-32.  -35.7 183.9], tool height 93 mm
+insertion: marker 42 px, still 188.4 mm to go, camera-frame offset (mm) [-31.9 -36.4 182. ], tool height 93 mm
+insertion: marker 42 px, still 188.0 mm to go, camera-frame offset (mm) [-31.3 -34.8 182. ], tool height 94 mm
+insertion: marker 42 px, still 190.1 mm to go, camera-frame offset (mm) [-26.2 -30.8 185.7], tool height 98 mm
+insertion: marker 42 px, still 187.0 mm to go, camera-frame offset (mm) [-22.  -25.7 183.9], tool height 103 mm
+insertion: marker 42 px, still 184.9 mm to go, camera-frame offset (mm) [-12.  -15.  183.9], tool height 114 mm
+insertion: marker 42 px, still 184.1 mm to go, camera-frame offset (mm) [ -2.7  -7.1 183.9], tool height 122 mm
+insertion: marker 42 px, still 182.1 mm to go, camera-frame offset (mm) [ -0.8  -6.8 182. ], tool height 122 mm
+insertion: marker 43 px, still 180.3 mm to go, camera-frame offset (mm) [ -2.3  -6.3 180.2], tool height 123 mm
+STOPPED: wall giving way: the tool advanced 8.7 mm but the marker only got 3.5 mm closer (plug pushing the board or sliding on it)
+backing off 150 mm

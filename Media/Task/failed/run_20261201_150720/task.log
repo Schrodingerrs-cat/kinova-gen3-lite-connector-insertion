@@ -1,0 +1,4 @@
+[15:08:23] power pick #1 -> OK PERCEPTION_ONLY: grasp computed, not requested
+[15:08:23] power insert #1 -> OK DRY: would insert power (grasped power)
+[15:08:23] power: DONE
+[15:08:23] run COMPLETE: {'power': 'done'}

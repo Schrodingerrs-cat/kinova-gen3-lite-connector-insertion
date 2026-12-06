@@ -22,3 +22,12 @@ Every `run_insert.sh` run is recorded here (config.json = what ran, controller.l
 | 18:19 | power | seated judged by the person at 7 to 16 mm past the entrance, run killed before it was recorded: not taught |
 
 Not a verified insertion at any point: there is no seating sensor, and the push-in stage (`--push-mm`, taught depth) has not run on the arm yet. See Code/IBVS/README.md, "State of the insertion servo".
+
+## Layout (2026-12-02)
+
+- `aux/`, `usb/`, `power/`: runs with a video and a plug in the gripper, from 2026-12-01, one folder per cable. New runs of `run_insert.sh <wire>` are written straight into `<wire>/`.
+- `without_cables/`: runs where there was no plug in the gripper (open or closed fingers with nothing between them, or the plug held in a hand), judged from the video frames. Not split by cable. 12 runs: 7 from 2026-11-27 and 5 from 2026-12-01.
+- `Older_runs/aux/`, `Older_runs/usb/`, `Older_runs/power/`: runs with a plug from before 2026-12-01 (2026-11-27). `Older_runs/all/`: the older free-space runs of 2026-11-21 and 2026-11-22 and `shape_ibvs_*`, not tied to one cable (most show a teal plug in the gripper).
+- `run_20261121_172647_leveling_post_grasp/`: no video, kept here because `Code/IBVS/tests/test_post_grasp_pose.py` reads its `leveled_pose.json`.
+- `Failed_runs/`: runs without a video (aborted at start-up, driver or camera down, killed early) and the earlier analysed failures, grouped by cable (`aux/`, `usb/`, `power/`, `all/`). Nothing so far is a verified insertion (no seating sensor), whatever `metrics.json` says.
+- `poses/`: reference photos, depth captures and taught-pose frames. `photos/`: single photos.
