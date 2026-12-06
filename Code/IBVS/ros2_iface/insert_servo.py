@@ -488,7 +488,7 @@ def check_wall(r, T_EC, history, K, side, L, window=1.5, min_advance=0.008, boar
         raise Blocked("wall giving way: the marker plane moved %.1f mm (plug pushing the board%s)" % (shift * 1e3, ", tool advanced %.1f mm, marker only %.1f mm closer" % (advance * 1e3, (z0 - history[-1][2]) * 1e3) if pushing else ""))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None, hold_centre=False):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None, hold_centre=False, waypoint_m=0.0035):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
@@ -527,7 +527,7 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
             continue
         if sent is not None:
             check_moved(r, sent, 0.5 if final else 0.3)                # was the last command followed?
-        if arrived(c, side, goal, tol) or (through and n <= final_m and float(np.linalg.norm(d[:2])) <= 0.0035):          # a waypoint is only reached with the sideways and up-down error small too
+        if arrived(c, side, goal, tol) or (through and n <= final_m and float(np.linalg.norm(d[:2])) <= waypoint_m):          # a waypoint is only reached with the sideways and up-down error small too
             record(r, name, color, c, goal, d, side)
             if not through:
                 r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
@@ -576,6 +576,7 @@ def main():
     ap.add_argument("--seated-speed", type=float, default=0.015, help="speed of the last stage, entrance to the seated view, m/s")
     ap.add_argument("--tol-seated-px", type=float, default=9.0, help="seated view: marker centre within this many pixels in x and y; loose on purpose, a plug that is in cannot be re-centred, so depth decides")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
+    ap.add_argument("--waypoint-mm", type=float, default=8.0, help="the entrance waypoint counts as reached within 15 mm of the goal when the sideways and up-down error is at most this many mm (3.5 froze USB runs: a plug already in the socket cannot be moved to remove a 4 to 7 mm error)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
     ap.add_argument("--align-mm", type=float, default=2.5, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
     ap.add_argument("--push-mm", type=float, help="push this far past the entrance (overrides the depth taught with teach_insert.sh <wire> seated)")
@@ -679,7 +680,7 @@ def main():
             tol = (a.tol_px, a.tol_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through, near_speed=a.near_speed, board=board)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, tol, name, align, through=through, near_speed=a.near_speed, board=board, waypoint_m=a.waypoint_mm / 1e3)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], goal, L, a.speed, a.step_m, tol, name, align)
             except Blocked as e:
