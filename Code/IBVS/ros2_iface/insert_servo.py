@@ -576,6 +576,7 @@ def main():
     ap.add_argument("--seated-speed", type=float, default=0.015, help="speed of the last stage, entrance to the seated view, m/s")
     ap.add_argument("--tol-seated-px", type=float, default=9.0, help="seated view: marker centre within this many pixels in x and y; loose on purpose, a plug that is in cannot be re-centred, so depth decides")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
+    ap.add_argument("--board-check", action="store_true", help="stop when the estimated board position moves (plug pushing a loose board). Off by default: with a clamped board it only fires on the size-based estimate's noise (4 to 6 mm) and ended good insertions")
     ap.add_argument("--waypoint-mm", type=float, default=8.0, help="the entrance waypoint counts as reached within 15 mm of the goal when the sideways and up-down error is at most this many mm (3.5 froze USB runs: a plug already in the socket cannot be moved to remove a 4 to 7 mm error)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
     ap.add_argument("--align-mm", type=float, default=2.5, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
@@ -663,7 +664,7 @@ def main():
     if webcam is None:
         print("webcam not recorded (%s not found or off)" % a.webcam, flush=True)
     REC.webcam = webcam
-    board = dict(ref=[], p0=None)                           # marker plane in the base frame, shared by the entrance and seated stages
+    board = dict(ref=[], p0=None) if a.board_check else None        # marker plane in the base frame, shared by the entrance and seated stages (off by default: the board is clamped)
     seated_ibvs = "seated" in w and not a.teach_seated and a.push_mm is None       # taught seated reference: servo to it, no blind push
     seated_goal = None
     if seated_ibvs:
