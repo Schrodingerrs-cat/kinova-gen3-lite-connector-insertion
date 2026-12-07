@@ -1,0 +1,17 @@
+{
+ "created": "2026-12-06T19:15:02",
+ "wires": {
+  "power": {
+   "status": "running",
+   "phase": "pick",
+   "attempts": {
+    "pick": 1
+   },
+   "history": [],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-06T19:15:05"
+}

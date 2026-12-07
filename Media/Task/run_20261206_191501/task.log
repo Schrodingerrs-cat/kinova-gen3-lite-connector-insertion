@@ -1,0 +1,3 @@
+[19:15:02] next cable: power (random, not finished: ['power', 'aux', 'usb_a'])
+[19:15:05] interrupted: arm stopped, state saved; --resume to continue
+[19:15:05] run INTERRUPTED: {'power': 'running'}

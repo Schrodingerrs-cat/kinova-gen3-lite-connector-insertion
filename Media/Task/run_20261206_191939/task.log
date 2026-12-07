@@ -1,0 +1,5 @@
+[19:19:40] next cable: power (random, not finished: ['power'])
+[19:20:56] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.104 m, table 0.246 m
+[19:21:55] power insert #1 -> FAILED(released) NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([1.5, -29.4], -3.0); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried
+[19:22:04] recover (empty gripper) -> OK
+[19:22:04] run INCOMPLETE: {'power': 'failed'}

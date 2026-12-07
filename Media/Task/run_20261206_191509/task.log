@@ -1,0 +1,4 @@
+[19:15:10] next cable: aux (random, not finished: ['aux'])
+[19:16:19] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.116 m, table 0.248 m
+[19:17:23] interrupted: arm stopped, state saved; --resume to continue
+[19:17:23] run INTERRUPTED: {'aux': 'running'}

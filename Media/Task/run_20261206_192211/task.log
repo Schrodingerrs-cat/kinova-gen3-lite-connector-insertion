@@ -1,0 +1,2 @@
+[19:22:11] next cable: power (random, not finished: ['power', 'aux', 'usb_a'])
+[19:23:19] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.105 m, table 0.246 m

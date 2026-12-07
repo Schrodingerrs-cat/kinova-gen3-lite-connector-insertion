@@ -1,0 +1,9 @@
+{
+ "started": "2026-12-06T19:15:02",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {},
+ "outcome": "INCOMPLETE",
+ "seconds_total": 2.7
+}

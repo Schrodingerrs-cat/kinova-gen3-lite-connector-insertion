@@ -1,0 +1,36 @@
+{
+ "created": "2026-12-06T19:25:54",
+ "wires": {
+  "power": {
+   "status": "failed",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.247 m",
+     "seconds": 75.4
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "released",
+     "detail": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([2.8, -31.2], -4.5); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried",
+     "seconds": 59.3
+    }
+   ],
+   "resumes": 0,
+   "misses": 0,
+   "reason": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([2.8, -31.2], -4.5); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried"
+  }
+ },
+ "status": "INTERRUPTED",
+ "updated": "2026-12-06T19:28:15"
+}
