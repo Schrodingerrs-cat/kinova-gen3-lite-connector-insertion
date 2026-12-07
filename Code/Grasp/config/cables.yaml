@@ -29,6 +29,7 @@ cables:
   usb_a:
     colour: green
     marker: {h: [72, 97], s_min: 80, v_min: 40, blob_median_h: [0, 97], blob_min_px: 60}      # 12-06 live frame: sticker hue 80-95, saturation 83-255 (was h 78-99, s_min 100: kept 89%). h now 72-97: room below if the colours drift, 3 units above the sticker's top and 3 below blue (100). v >= 25 turned the black ArUco tag into 'green' (7800 false px); at 40: 376 false vs 1940 true
+    head: {average_views: true}   # usb: plan at the mean centre of the close views that see it. Checked on the 15 usb picks of 12-06: distance to the scan position 5.1 mm (one view) -> 2.0 mm (mean of all views that see it), worst 10.6 -> 3.4 mm, worse in 1 of 15 (by 0.6 mm). The jaw stays at the global 93
     # head: {jaw_yaw_deg: 93}   # (off, global 93 is back) USB only: jaws along the crib (93 deg, base frame): pads on its WIDE faces. Its blob is nearly square, so the blob cannot tell (runs 160316 and Task 202105 closed on the thin faces)
   aux:
     colour: pink
@@ -39,4 +40,5 @@ cables:
   power:
     colour: blue
     marker: {h: [100, 125], s_min: 150, v_min: 40, marker_max_extent_m: 0.05, blob_median_h: [100, 179], blob_min_px: 100}   # the blue rubber boot (hue ~94-105; green's range ends at 99) is 37-39 mm across: the default 30 mm limit dropped it and a screw head won   # 12-06 17:20: with s_min 100 the shaded edge of the panel's slot (hue 102-104, sat 103-114) was 'blue' with the plug absent. The plug body is sat ~250: s_min 150 keeps 88% of its pixels, the biggest false blob in 6 plug-present picks + the plug-less scan fell from 381 px to 30 px; blob_min_px 100. Plug located at the same place in all 6 picks. Was: s_min 100, blob_min_px 60
+    head: {average_views: true}   # power: plan at the mean centre of the close views that see it (a tilted view is ~7 mm in x and ~5 mm in y off, toward its own camera side). Checked on the 15 power picks of 12-06: distance to the scan position 9.4 mm (view 1 only) -> 3.9 mm (mean of views 1+2), worst 12.7 -> 5.5 mm. The jaw stays at the global 93
     # head: {jaw_yaw_deg: 93}   # (off, global 93 is back) power: jaws along the crib (93 deg, base frame). The blob picked -3 deg (along base x) in run 204217 and that was wrong (user)

@@ -102,4 +102,4 @@ def test_only_aux_closes_its_jaws_across_the_barrel_and_averages_the_views():
     cfg = cables.load()[0]
     merged = {n: {**cfg["search"], **cables.load(n)[1].get("head", {})} for n in cables.names()}
     assert [merged[n]["jaw_yaw_deg"] for n in ("usb_a", "aux", "power")] == [93, 3, 93]
-    assert [bool(merged[n].get("average_views")) for n in ("usb_a", "aux", "power")] == [False, True, False]
+    assert [bool(merged[n].get("average_views")) for n in ("usb_a", "aux", "power")] == [True, True, True]      # all three plan at the mean centre of the views that see the cable
