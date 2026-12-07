@@ -1,0 +1,20 @@
+{
+ "started": "2026-12-06T19:42:14",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 1.6,
+   "message": "at home (was 0 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "gripper already open (-0.000 rad)"
+  }
+ },
+ "outcome": "INCOMPLETE",
+ "seconds_total": 27.6
+}

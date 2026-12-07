@@ -35,7 +35,7 @@ MARGIN_ABOVE_TABLE_M, MAX_REACH_M = .03, .50     # height limit = the real table
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pose", choices=("post_grasp", "home"), default="post_grasp")
-    ap.add_argument("--speed-scale", type=float, default=7.5, help="joint speed = 5 x this, deg/s (7.5 = 37.5; the scan averages 25, grasp.yaml motion.joint_speed_deg_s; was 2)")
+    ap.add_argument("--speed-scale", type=float, default=14., help="peak joint speed = 5 x this, deg/s (14 = 70, the same peak as the scan: grasp.yaml motion.max_joint_vel_deg_s; was 2)")
     ap.add_argument("--dry", action="store_true", help="plan and report only")
     a = ap.parse_args()
     grasp = yaml.safe_load((ROOT.parent / "Grasp" / "config" / "grasp.yaml").read_text())
@@ -96,7 +96,7 @@ def main():
     low, reach = extremes(path)
     print("current joints deg:", np.round(np.degrees(q0), 1).tolist(), "\ntarget %s deg:" % a.pose, np.round(np.degrees(target), 1).tolist())
     print("route: lowest point %.0f mm, farthest reach %.0f mm, %d samples, collision-free: %s" % (low * 1e3, reach * 1e3, len(path), collision_free(path) if have_check else "unchecked"))
-    times = trajectory_times(path, 5. * a.speed_scale, 0., .1, peak_factor=1.25)
+    times = trajectory_times(path, 5. * a.speed_scale, 0., .1, peak_factor=1.25, min_interval=0.005)       # 0.05 s per sample was a floor of 18 s on a 360-sample route
     print("duration %.1f s at speed scale %.1f" % (times[-1], a.speed_scale))
     if a.dry:
         return

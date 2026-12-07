@@ -1,0 +1,14 @@
+[19:34:52] next cable: power (random, not finished: ['power', 'aux', 'usb_a'])
+[19:36:05] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.107 m, table 0.250 m
+[19:36:53] power insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([1.5, -18.4], -1.5); no seating sensor, not a verified insertion [power -> power] (no seating sensor: not verified)
+[19:36:53] power: DONE
+[19:36:53] next cable: aux (random, not finished: ['aux', 'usb_a'])
+[19:37:59] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.118 m, table 0.243 m
+[19:38:55] aux insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-15.7, 15.9], -0.2); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)
+[19:38:55] aux: DONE
+[19:38:55] next cable: usb_a (random, not finished: ['usb_a'])
+[19:40:01] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.104 m, table 0.247 m
+[19:40:39] usb_a insert #1 -> FAILED(transient) STOPPED no Cartesian path from home either: stopping [usb_a -> usb]
+[19:40:53] recover (holding wire) -> OK
+[19:40:56] interrupted: arm stopped, state saved; --resume to continue
+[19:40:56] run INTERRUPTED: {'power': 'done', 'aux': 'done', 'usb_a': 'running'}

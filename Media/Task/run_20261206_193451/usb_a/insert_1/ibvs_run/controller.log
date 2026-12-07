@@ -1,0 +1,39 @@
+1796604002.250122 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [19.2, -14.9, 120.3, -90.0, -44.9, -73.8] 
+target home deg: [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+route: lowest point 70 mm, farthest reach 316 mm, 100 samples, collision-free: True
+duration 2.5 s at speed scale 10.0
+result: Goal successfully reached! | final joints deg: [3.05, -2.72, 93.17, -88.44, -87.69, -82.65] | max error to target 0.41 deg
+1796604006.019968 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [3.1, -3.1, 93.5, -88.5, -87.7, -82.7] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 467 mm, 366 samples, collision-free: True
+duration 9.2 s at speed scale 10.0
+result: Goal successfully reached! | final joints deg: [36.22, -82.83, 134.12, -49.19, 122.19, -66.7] | max error to target 0.83 deg
+1796604017.047856 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+plug between the fingers at x = 458.8 px (goal taught at 471.9): insertion goal moved -13.1 px sideways
+WARNING: depth blob at x +27 y +58 z 233 mm cannot be the plug tip (expected x -10..30, y 25..65, z 95..170): ignored
+WARNING: no plug tip from the depth camera (start the camera with depth: CAMERA_ARGS="align_depth.enable:=true pointcloud.enable:=false" ./run_ros.sh): goals not adjusted for the grasp
+recording to /home/aryans-cat/Documents/GitHub/VBRM_insertion/insertion_task/Media/IBVS/usb/run_20261206_194001_insert_usb
+webcam not recorded (/dev/video8 not found or off)
+references: pre-insertion ([384, 207], 43) -> entrance ([460.9, 292.0], 98.0) -> seated ([445.7, 272.5], 102.3) (marker centre px, side px)
+pre-insertion: marker 44 px, still 129.5 mm to go, camera-frame offset (mm) [128.4  13.8  -8.7], tool height 119 mm
+pre-insertion: marker 45 px, still 128.7 mm to go, camera-frame offset (mm) [127.7  12.9 -10.4], tool height 118 mm
+pre-insertion: marker 44 px, still 117.1 mm to go, camera-frame offset (mm) [116.2  11.8  -8.7], tool height 117 mm
+pre-insertion: marker 44 px, still 91.7 mm to go, camera-frame offset (mm) [90.8  8.8 -8.6], tool height 115 mm
+pre-insertion: marker 44 px, still 68.0 mm to go, camera-frame offset (mm) [67.3  5.2 -8.6], tool height 111 mm
+pre-insertion: marker 44 px, still 31.3 mm to go, camera-frame offset (mm) [29.7  4.9 -8.7], tool height 107 mm
+pre-insertion: marker 42 px, still 9.8 mm to go, camera-frame offset (mm) [-3.2  1.9  9. ], tool height 102 mm
+insertion: marker 42 px, still 187.5 mm to go, camera-frame offset (mm) [-41.2 -36.4 179.2], tool height 102 mm
+insertion: marker 42 px, still 185.4 mm to go, camera-frame offset (mm) [-39.5 -36.6 177.4], tool height 103 mm
+insertion: marker 42 px, still 181.9 mm to go, camera-frame offset (mm) [-27.3 -29.5 177.4], tool height 115 mm
+insertion: marker 43 px, still 175.6 mm to go, camera-frame offset (mm) [-12.8 -21.7 173.7], tool height 127 mm
+no Cartesian path from here: going home and trying the same target from there
+1796604026.348403 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [-8.7, -76.8, 147.8, -106.9, 134.4, -101.3] 
+target home deg: [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+route: lowest point 125 mm, farthest reach 512 mm, 372 samples, collision-free: True
+duration 9.3 s at speed scale 10.0
+result: Goal successfully reached! | final joints deg: [3.2, -3.16, 93.48, -88.43, -87.64, -82.22] | max error to target 0.42 deg
+STOPPED: no Cartesian path from home either: stopping
+WARNING: no straight path to back off, staying where it is

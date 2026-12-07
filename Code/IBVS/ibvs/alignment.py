@@ -150,11 +150,11 @@ def smooth_servo_path(path,max_segment_deg=.25):
     return np.linspace(path[0],path[-1],count)
 
 
-def trajectory_times(path,speed_deg_s,min_duration=0.,start_delay=.1,peak_factor=1.875):
+def trajectory_times(path,speed_deg_s,min_duration=0.,start_delay=.1,peak_factor=1.875,min_interval=0.05):
     """Scale movement time independently of the trajectory's initial time offset."""
     if not np.isfinite(min_duration) or min_duration<0 or not np.isfinite(start_delay) or start_delay<=0:
         raise ValueError('invalid trajectory duration or start delay')
-    base=path_times(path,speed_deg_s,peak_factor=peak_factor)
+    base=path_times(path,speed_deg_s,min_interval=min_interval,peak_factor=peak_factor)
     elapsed=base-base[0]
     elapsed*=max(1.,min_duration/elapsed[-1])
     return elapsed+start_delay

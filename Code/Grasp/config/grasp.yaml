@@ -82,8 +82,8 @@ hold_check:                   # wrist camera check after the lift (HW7 rule: 0 f
   tip_max_m: 0.20             # depth between the fingertips below this
   margin_m: 0.08              # and the table in the lower image corners at least this much farther
 motion:                       # joint moves and straight lines go to the controller directly (ros2_iface/arm.py); all use a quintic profile (zero speed and acceleration at both ends)
-  joint_speed_deg_s: 25       # average speed of the largest joint, joint-space moves (was 10: 2.5x faster; the quintic peak is 1.875 x this = 47 deg/s)
-  max_joint_vel_deg_s: 60     # peak joint speed never above this (the arm's limit is 92 deg/s): long moves are stretched to respect it
+  joint_speed_deg_s: 37       # average speed of the largest joint, joint-space moves (was 25, 10 before: the quintic peak is 1.875 x this = 69 deg/s)
+  max_joint_vel_deg_s: 70     # peak joint speed never above this (was 60; the arm's limit is 92 deg/s): long moves are stretched to respect it
   min_move_s: 1.0             # shortest joint move (was 2.0)
   line_speed_mps: 0.05        # descent / lift average speed; arrives at the grasp point at rest (was 0.04)
   min_line_s: 1.5             # shortest straight line (was 2.0)
