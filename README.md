@@ -80,19 +80,20 @@ cd Code/IBVS  && python3 -m pytest tests -q
 
 ```
 Code/
-  Grasp/      colour-based localisation, grasp planning and execution      (README.md, PIPELINE.md)
-  IBVS/       image-based servo, insertion stages, run scripts             (README.md)
-  harness/    the task runner: sequencing, retries, run state, live UI
-  Calibration/ hand-eye and camera calibration results
-  Teleop/  RL/ supporting tools and work in progress
-plan/         governing specs: Task A (IBVS + search), Task B (Isaac Sim RL), shared primitives checklist
-research/     literature review; integration write-up drafts
-reports/      final report material (figures, plots, videos, write-ups)
-Media/        auditable run evidence: logs, metrics, plots, videos (layout in Media/RULES.md)
-Sim/          simulation work
-CAD_files/    connector models
-source/       project proposal and setup photos
-CLAUDE.md     project rules and constraints
+  Grasp/         colour-based localisation, grasp planning and execution   (README.md, PIPELINE.md)
+  IBVS/          image-based servo, insertion stages, run scripts          (README.md)
+  harness/       task runner: sequencing, retries, run state, live UI
+  Calibration/   hand-eye and camera calibration
+  Teleop/, RL/   supporting tools and work in progress
+plan/            specs: Task A (IBVS + search), Task B (Isaac Sim RL), shared primitives
+research/        literature review and integration write-ups
+reports/         final report: LaTeX source, figure scripts, figures, videos
+presentation/    course slides and grasp demo video
+Media/           run evidence: logs, metrics, plots, videos (layout in Media/RULES.md)
+Sim/             simulation work
+CAD_files/       connector models
+source/          project proposal and setup photos
+CLAUDE.md        project rules and constraints
 ```
 
 ## Safety and honesty rules the project follows
@@ -109,4 +110,9 @@ No independent seating verification; image references are taught per socket with
 
 ## Further reading
 
-`Code/Grasp/README.md` and `PIPELINE.md` (grasp pipeline, every detail) · `Code/IBVS/README.md` (servo stages and run commands) · `plan/` (project plans) · `Media/RULES.md` (how runs are recorded) · `reports/FinalReport/` (final report material).
+- Grasp pipeline: `Code/Grasp/README.md`, `Code/Grasp/PIPELINE.md`
+- Servo stages and run commands: `Code/IBVS/README.md`
+- Plans: `plan/`
+- How runs are recorded: `Media/RULES.md`
+- Final report: `reports/FinalReport/` (`FinalReport.tex`)
+- Slides: `presentation/`
