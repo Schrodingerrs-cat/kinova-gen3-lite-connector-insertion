@@ -62,6 +62,7 @@ Later integrated runs, logged under `Media/Task/run_20261210_*` (13 runs with at
 
 - Only **2 runs** completed all three cables (`run_20261210_100346`, `run_20261210_101537`), at 5.6 and 4.7 min of stage time. 11 runs were incomplete, interrupted or stopped.
 - **Power** reached the seated view in 2 of 11 cycles. The other 9 cycles ended short of it after the servo released the plug. In one of them the marker was lost first (marker 10 not seen, only 11) and the retry also ended short.
+- **Second attempt:** every USB-A cycle that was retried reached the seated view (5 of 5), so USB-A ended seated in 7 of 9 cycles (one run was interrupted before its retry). The one power retry did not.
 - **Aux** reached the seated view on the first attempt in all 10 cycles.
 - **USB-A** lost the marker on the first attempt in 6 of 9 cycles. The retry from home reached the seated view in all 5 that were retried (one run was interrupted). One cycle ended short of the seated view.
 - Counting rules: a valid attempt is one that ended with an outcome (seated view reached, not reached, or marker lost). A cycle with no servo outcome (`NO_METRICS`, 1 USB-A) is excluded. One USB-A grasp error was retried and held, and is counted as one failed grasp. Runs interrupted before any grasp (2) and one run folder without a state file are not counted. Power cycles interrupted after the grasp (2) count as held grasps but have no servo attempt.
