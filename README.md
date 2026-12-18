@@ -33,7 +33,9 @@ Cables are processed in a configurable order (default: power, aux, USB-A), each 
 
 ## Results (and what they do not show)
 
-Integrated runs, 2026-12-01 to 2026-12-06, logged under `Media/Task/`:
+### 2026-12-01 to 2026-12-06
+
+Integrated runs, logged under `Media/Task/`:
 
 | | Power | Aux | USB-A | All |
 |---|---|---|---|---|
@@ -47,6 +49,24 @@ Integrated runs, 2026-12-01 to 2026-12-06, logged under `Media/Task/`:
 - Observed failure modes: grasp closed on nothing (aux 4, power 1), seated depth short after a contact stop (power 6, aux 2), marker lost (1), a plug lost in transit (1), one early servo stall, and a wrong cable grasped once when the requested colour was absent.
 
 Details, definitions and exclusions: [`reports/FinalReport/Harness/integration_section.md`](reports/FinalReport/Harness/integration_section.md).
+
+### 2026-12-10
+
+Later integrated runs, logged under `Media/Task/run_20261210_*` (13 runs with at least one grasp). The configuration differs from the table above, so the two are **not pooled**.
+
+| | Power | Aux | USB-A | All |
+|---|---|---|---|---|
+| Grasps reported held | 13 / 13 | 10 / 10 | 10 / 11 | **33 / 34** |
+| Seated view reached, all valid attempts | 2 / 12 | 10 / 10 | 7 / 14 | **19 / 36** |
+| Seated view reached on the first attempt | 2 / 11 | 10 / 10 | 2 / 9 | **14 / 30** |
+
+- Only **2 runs** completed all three cables (`run_20261210_100346`, `run_20261210_101537`), at 5.6 and 4.7 min of stage time. 11 runs were incomplete, interrupted or stopped.
+- **Power** reached the seated view in 2 of 11 cycles. The other 9 cycles ended short of it after the servo released the plug. In one of them the marker was lost first (marker 10 not seen, only 11) and the retry also ended short.
+- **Aux** reached the seated view on the first attempt in all 10 cycles.
+- **USB-A** lost the marker on the first attempt in 6 of 9 cycles. The retry from home reached the seated view in all 5 that were retried (one run was interrupted). One cycle ended short of the seated view.
+- Counting rules: a valid attempt is one that ended with an outcome (seated view reached, not reached, or marker lost). A cycle with no servo outcome (`NO_METRICS`, 1 USB-A) is excluded. One USB-A grasp error was retried and held, and is counted as one failed grasp. Runs interrupted before any grasp (2) and one run folder without a state file are not counted. Power cycles interrupted after the grasp (2) count as held grasps but have no servo attempt.
+- Same caveats as above: attempt counts under a changing configuration, small trial counts, no seating sensor.
+
 
 ## Quick start
 
