@@ -1,0 +1,13 @@
+[13:27:35] next cable: power (random, not finished: ['power', 'aux', 'usb_a'])
+[13:28:45] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.107 m, table 0.254 m
+[13:29:34] power insert #1 -> FAILED(released) NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([1.5, -14.1], -6.9); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried
+[13:29:40] recover (empty gripper) -> OK
+[13:29:40] next cable: aux (random, not finished: ['aux', 'usb_a'])
+[13:30:13] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.114 m, table 0.252 m
+[13:31:04] aux insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-18.2, 3.4], -0.5); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)
+[13:31:04] aux: DONE
+[13:31:04] next cable: usb_a (random, not finished: ['usb_a'])
+[13:31:36] usb_a pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.255 m
+[13:32:24] usb_a insert #1 -> FAILED(released) NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([-2.6, -12.2], -2.5); no seating sensor, not a verified insertion [usb_a -> usb]: IBVS already released the plug, not retried
+[13:32:31] recover (empty gripper) -> OK
+[13:32:31] run INCOMPLETE: {'power': 'failed', 'aux': 'done', 'usb_a': 'failed'}

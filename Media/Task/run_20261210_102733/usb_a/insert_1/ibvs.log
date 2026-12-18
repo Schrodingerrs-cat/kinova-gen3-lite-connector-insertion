@@ -1,0 +1,13 @@
+1796916707.769894 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [18.7, -13.9, 120.8, -89.9, -45.3, -74.3] 
+target home deg: [3.0, -3.1, 93.4, -88.5, -87.7, -82.6]
+route: lowest point 73 mm, farthest reach 315 mm, 99 samples, collision-free: True
+duration 1.8 s at speed scale 14.0
+result: Goal successfully reached! | final joints deg: [3.1, -2.41, 92.97, -88.41, -87.65, -82.6] | max error to target 0.72 deg
+1796916710.928310 [0]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+current joints deg: [3.1, -3.2, 93.5, -88.5, -87.7, -82.6] 
+target post_grasp deg: [36.2, -82.0, 134.3, -49.2, 122.4, -66.7]
+route: lowest point 96 mm, farthest reach 467 mm, 366 samples, collision-free: True
+duration 6.6 s at speed scale 14.0
+result: Goal successfully reached! | final joints deg: [36.17, -3.23, 93.77, -88.38, 73.78, -66.72] | max error to target 78.77 deg
+ARM DID NOT MOVE TO THE TARGET (fault or e-stop?). Reset the fault: ros2 service call /fault_controller/reset_fault std_srvs/srv/Trigger

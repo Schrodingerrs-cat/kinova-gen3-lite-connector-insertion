@@ -1,0 +1,92 @@
+{
+ "created": "2026-12-10T10:27:34",
+ "wires": {
+  "power": {
+   "status": "failed",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.252 m",
+     "seconds": 71.2
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "released",
+     "detail": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([-8.0, -12.2], 5.7); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried",
+     "seconds": 44.3
+    }
+   ],
+   "resumes": 0,
+   "misses": 0,
+   "reason": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([-8.0, -12.2], 5.7); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried"
+  },
+  "aux": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.124 m, table 0.249 m",
+     "seconds": 35.4
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-33.8, -1.6], -1.2); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)",
+     "seconds": 63.5
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "usb_a": {
+   "status": "stopped",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.253 m",
+     "seconds": 32.1
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "transient",
+     "detail": "NO_METRICS  [usb_a -> usb]",
+     "seconds": 12.5
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "STOPPED",
+ "updated": "2026-12-10T10:32:07"
+}

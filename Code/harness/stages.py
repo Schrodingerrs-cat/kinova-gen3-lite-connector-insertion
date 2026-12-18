@@ -42,8 +42,10 @@ class RosBackend(Backend):
             sys.exit("no driver / controller")
         self.io = run_pipeline.RosIo(self.robot)
         self.proc = None
+        self.scanned = False   # a scan of this run is in the node: later picks reuse it
 
     def preflight(self, wires):
+        self.scanned = False   # new run: the crib may have been rearranged
         bad = []
         refs = yaml.safe_load(open(CODE / "IBVS/config/insertion_refs.yaml"))["wires"]
         loader = cables
@@ -64,7 +66,8 @@ class RosBackend(Backend):
 
     def _pick(self, wire, attempt, out, prev):
         opts = pipeline.Options(out, self.live, False, self.cfg["pick"]["mode"], (wire.name,))
-        r = pipeline.Pipeline(opts, self.io, self.home, run_pipeline.WORK, run_pipeline.ROOT).run_one(out, wire.name)
+        r = pipeline.Pipeline(opts, self.io, self.home, run_pipeline.WORK, run_pipeline.ROOT).run_one(out, wire.name, reuse=self.cfg["pick"].get("reuse_scan", True) and self.scanned and attempt == 1)
+        self.scanned = (out / "metrics.json").exists() and json.loads((out / "metrics.json").read_text())["stages"].get("color_scan", {}).get("ok", False)
         if r.outcome.startswith(run_pipeline.OK_OUTCOMES):
             return StageResult(True, r.outcome, data=dict(cable=wire.name))
         if self.live and "dry run" in r.outcome:      # node not started with dry_run:=false: retrying cannot help

@@ -5,6 +5,7 @@ wire_of: {usb_a: usb, aux: aux, power: power}
 pick:
   mode: head                # head (the only mode left; cad and strip were archived 2026-12-03)
   max_attempts: 2
+  reuse_scan: true          # false = full 7-pose scan for every cable
 insert:
   max_attempts: 2
   verify_hold: false        # OFF (2026-12-06): wrist camera must see the plug between the fingertips before IBVS (true = check). It said 'nothing' for a thin aux barrel that the frames show between the tips

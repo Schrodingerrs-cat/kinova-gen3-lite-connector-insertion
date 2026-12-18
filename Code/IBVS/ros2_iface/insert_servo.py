@@ -493,13 +493,14 @@ def check_wall(r, T_EC, history, K, side, L, window=1.5, min_advance=0.008, boar
         raise Blocked("wall giving way: the marker plane moved %.1f mm (plug pushing the board%s)" % (shift * 1e3, ", tool advanced %.1f mm, marker only %.1f mm closer" % (advance * 1e3, (z0 - history[-1][2]) * 1e3) if pushing else ""))
 
 
-def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None, hold_centre=False, waypoint_m=0.0035):
+def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, align_m=None, horizon=1.2, final_m=0.015, through=False, near_speed=None, board=None, hold_centre=False, waypoint_m=0.0035, max_extra_m=None):
     """Keep looking while the arm moves. Every camera frame is recorded, but a new trajectory is sent only every ~half horizon
     (replacing it on every frame never lets the arm get going). Far away: cruise toward the goal, each piece ends at speed and the next
     one starts at the speed the arm has. Within final_m: one smooth move that ends at rest on the goal.
     through=True: the goal is a waypoint, return as soon as it is reached and leave the arm moving (the next stage takes over at that speed).
     hold_centre=True: only the size is a target; the marker centre is held where it is at the start (the entrance stage did the aligning, and a plug going in cannot be re-centred)."""
     lost, last, next_send, sent, final, why, history, lat_tries, finals, last_side = 0, 0.0, 0.0, None, False, "", [], 0, 0, None
+    start_tool, limit_m = None, None
     while True:
         try:
             r.spin_until(lambda: False, 0.02)
@@ -523,6 +524,13 @@ def stage_continuous(r, T_EC, hold_R, marker_id, goal, L, speed, tol, name, alig
         d, side = offset(c, K, goal, L)
         last_side = side
         n = float(np.linalg.norm(d))
+        if max_extra_m is not None:                             # board gives way: the tool keeps travelling while the marker does not get closer, stop at the distance to go plus a margin
+            if start_tool is None:
+                start_tool, limit_m = r.tool_matrix()[:3, 3].copy(), n + max_extra_m
+            travel = float(np.linalg.norm(r.tool_matrix()[:3, 3] - start_tool))
+            if travel > limit_m:
+                r.stop(); r.send_joint_path([r.q.copy()], [0.4], [np.zeros(6)])
+                raise Blocked("tool travelled %.1f mm where %.1f mm was to go (+%.0f mm allowed): the board gives way, stopping" % (travel * 1e3, (limit_m - max_extra_m) * 1e3, max_extra_m * 1e3))
         if name in ("insertion", "seated"):
             check_wall(r, T_EC, history, K, side, L, *((3.0, 0.005) if name == "seated" else (1.5, 0.008)), board=board)   # seated stage is slow: longer window, shorter distance
         if time.time() - last > 0.5:
@@ -582,6 +590,7 @@ def main():
     ap.add_argument("--tol-seated-px", type=float, default=9.0, help="seated view: marker centre within this many pixels in x and y; loose on purpose, a plug that is in cannot be re-centred, so depth decides")
     ap.add_argument("--tol-seated-side-px", type=float, default=1.0, help="seated view reached when the marker side is within this many pixels of the taught one (1 px is about 1.4 mm of depth)")
     ap.add_argument("--board-check", action="store_true", help="stop when the estimated board position moves (plug pushing a loose board). Off by default: with a clamped board it only fires on the size-based estimate's noise (4 to 6 mm) and ended good insertions")
+    ap.add_argument("--seated-extra-mm", type=float, default=10.0, help="seated stage: stop when the tool has travelled more than the distance to go at the start plus this many mm (a board that gives way keeps the marker from getting closer while the arm pushes on; 0 = off). Aux never overshot more than 7.6 mm, power runs without pushing 4.4 mm, pushing runs 10 to 32 mm")
     ap.add_argument("--waypoint-mm", type=float, default=8.0, help="the entrance waypoint counts as reached within 15 mm of the goal when the sideways and up-down error is at most this many mm (3.5 froze USB runs: a plug already in the socket cannot be moved to remove a 4 to 7 mm error)")
     ap.add_argument("--plug-gain", type=float, default=1.0, help="move the insertion goal by this times how far the plug sits from where it sat when the goal was taught (0 = off)")
     ap.add_argument("--align-mm", type=float, default=2.5, help="insertion approach: forward motion starts only once the sideways error is below this (0 = no gate)")
@@ -703,7 +712,7 @@ def main():
             tol = (a.tol_seated_px, a.tol_seated_side_px)
             try:
                 if a.continuous:
-                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None, board=board, hold_centre=True)
+                    stage_continuous(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, tol, "seated", None, board=board, hold_centre=True, max_extra_m=a.seated_extra_mm / 1e3 if a.seated_extra_mm > 0 else None)
                 else:
                     stage(r, T_EC, hold_R, w["marker_id"], seated_goal, L, a.seated_speed, 0.004, tol, "seated", None)
             except Blocked as e:

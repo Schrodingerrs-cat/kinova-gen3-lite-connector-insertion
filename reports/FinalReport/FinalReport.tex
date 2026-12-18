@@ -1,0 +1,763 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{stfloats}
+\usepackage{balance}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+% Marked placeholder for information that is missing or unverified
+\newcommand{\todo}[1]{{\color{red}[\textbf{TODO:} #1]}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\graphicspath{{images/}{figures/}{reports/FinalReport/figures/}}
+
+% Float layout: permit nearby top/bottom placement, without forcing page breaks.
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.9}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\dblfloatpagefraction}{0.9}
+\setlength{\textfloatsep}{6pt plus 2pt minus 1pt}
+\setlength{\floatsep}{5pt plus 2pt minus 1pt}
+\setlength{\intextsep}{5pt plus 2pt minus 1pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 1pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 1pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+
+\begin{document}
+
+\title{Vision-Guided Cable Connector Insertion}
+
+\author{\IEEEauthorblockN{Sahil Gajera, Aryan Shah, Sri Satya Satwik Sirigineedi, Jay Manish Patil}
+\IEEEauthorblockA{RBE 595 Final Project Report\\
+Robotics Engineering, Worcester Polytechnic Institute}}
+
+\maketitle
+
+\begin{abstract}
+Inserting cable connectors is a common assembly task that is hard to automate because the parts are small, the tolerances are tight, and the plug sits differently in the gripper after every grasp. We present a vision-guided system that takes a connector from a fixture, carries it to a socket board, and inserts it, using a six-degree-of-freedom arm, a two-finger parallel gripper, and one wrist-mounted RGB-D camera, without a force sensor. Grasping locates a colour-coded connector from a merged multi-view point cloud, refines its position from three close views whose estimates are averaged to cancel view-dependent bias, and executes a vertical grasp. Insertion is a translation-only, marker-based visual servo whose reference views are taught once per socket, with a closed-form error step, a quintic time law, and contact detection from commanded versus measured tool motion. A measured offset of the plug in the gripper shifts the reference views to absorb grasp uncertainty. On the physical arm, with a USB-A, an audio, and a power connector, 21 of 25 insertion attempts (84.0\%, 95\% Wilson interval 65.3--93.6\%) ended at the taught seated view, judged from the size of the marker in the camera image and checked by a human operator. We describe the method, the evidence, and the observed failure modes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+connector insertion, visual servoing, robotic grasping, eye-in-hand, ArUco markers, robotic assembly
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Cable connectors join subsystems in electronics, vehicles, and appliances, and plugging them in is still largely manual work. A robot that does it must find a small part, grasp it by its rigid housing rather than its flexible cable, and bring it to a socket with a lateral clearance of a few millimetres. Three things make this difficult. First, the pose of the plug in the fingers varies from grasp to grasp, and a camera that observes only the socket cannot see this variation. Second, a camera carried by the arm has a pose that is the product of arm kinematics and a hand--eye calibration, and both carry errors of several millimetres, comparable with the clearance. Third, low-cost arms have no wrist force sensor, so contact must be inferred from how the arm moves.
+
+This paper describes a complete system that addresses these three difficulties for three connectors of increasing difficulty: an audio plug, a USB-A plug, and an IEC power plug. A Kinova Gen3 Lite arm with a two-finger parallel gripper and a wrist-mounted Intel RealSense D405 camera picks each connector from a fixture and moves it toward the matching socket on a fixed board. The system has two vision-based parts. A grasping stage locates a connector by colour and executes a vertical grasp. An insertion stage servos the arm on a printed marker next to the socket to reference views taught beforehand, and measures the plug's offset in the gripper to shift those references.
+
+\textbf{Contributions.} The contributions are an integrated design and its evaluation on the physical arm:
+\begin{enumerate}
+\item A grasping method that averages connector-centre estimates from close views taken from opposite sides, so that view-dependent bias, which exceeds the grasp tolerance in our setup, largely cancels (Section~\ref{sec:grasp}).
+\item A translation-only servo on a marker, with a closed-form error step, a quintic time law that splices trajectories at the speed the arm already has, and a contact test that uses no force sensor (Section~\ref{sec:insertion}).
+\item A compensation for grasp uncertainty that measures the plug's offset in the gripper at the start of insertion and shifts the taught goals accordingly (Section~\ref{sec:insertion}).
+\item An evaluation on the physical arm with three connectors, reporting counts, intervals, convergence, and every failure (Section~\ref{sec:results}).
+\end{enumerate}
+
+\section{Related Work}
+
+\textbf{Connector and peg-in-hole insertion.} Song \emph{et al.} insert a USB plug by visual servoing to a pose in front of the port, followed by impedance control to absorb the remaining translation and angle errors; the setup uses a force/torque sensor \cite{song2015usb}. Cirillo \emph{et al.} address wire insertion with an assigned label orientation \cite{cirillo2021wire}. Zhang \emph{et al.} detect a receptacle with a learned detector and recover its six-dimensional pose from an in-hand RGB-D camera for RJ45 and HDMI sockets \cite{zhang2023sixd}. Learned approaches estimate hole location from synthetic images, with spiral search and impedance control at contact \cite{triyonoputro2019quickly}, or regulate the relative error of peg and hole keypoints seen by several cameras \cite{haugaard2020fast}. InsertionNet regresses insertion corrections from visual and force input \cite{spector2021insertionnet}. Most of these methods rely on force sensing or additional cameras. We use neither.
+
+\textbf{Visual servoing.} Image-based visual servoing (IBVS) regulates the error between current and desired image features, and position-based visual servoing (PBVS) regulates a pose error estimated from the image \cite{hutchinson1996tutorial,chaumette2006vs1,chaumette2007vs2}. Our servo uses image features (marker centre and size), but derives camera-frame displacement from them with a pinhole model. We therefore describe it as image-feature-based with scale-derived depth, not as classical IBVS with an interaction matrix.
+
+\textbf{Markers, calibration, and perception.} Square fiducial markers give a robust image feature from one camera \cite{garridojurado2014aruco}. The hand--eye transform between tool and camera is obtained by solving a motion equation over several arm poses \cite{tsai1989hand}. For the point-cloud stage we use random sample consensus (RANSAC) plane fitting \cite{fischler1981ransac} and density-based clustering (DBSCAN) \cite{ester1996dbscan}.
+
+\textbf{Benchmarks.} Our socket board is inspired by the NIST assembly task board \cite{kimble2020nist}.
+
+\textbf{Integrated systems.} Systems that combine pick-up and insertion usually report component results separately. We report the grasp and insertion stages separately and as a chained cycle.
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.78\textwidth,height=0.34\textheight,keepaspectratio]{setup_composite.png}
+\caption{Test bed. (a) CAD model of the work cell: the arm on its base, the connector fixture, and the socket board. (b) The fixture with the three coloured connectors, seen by the wrist camera from the home pose. (c) The socket board with the three sockets and their markers, seen by the wrist camera at the pre-insertion stand-off; the outlines are the detected marker (green) and the goal (red).}
+\label{fig:setup}
+\end{figure*}
+
+\section{System Overview and Experimental Setup}
+\label{sec:system}
+
+\subsection{Hardware and Workspace}
+
+The manipulator is a Kinova Gen3 Lite (six degrees of freedom) with a two-finger parallel gripper. Each finger pad is 6.0\,mm wide, 7.7\,mm thick, and 25.1\,mm long above the fingertip. The tool centre point (TCP) is at the fingertips, 35\,mm along the tool axis. An Intel RealSense D405 on the wrist (eye-in-hand) delivers colour and depth, aligned to colour, at $848\times480$ px and 30 frames per second, with a mean focal length $f\approx435$ px. The arm runs under joint-trajectory control and no force or torque sensor is available.
+
+Three connectors stand in a fixed fixture of printed parts with a white top face of $150\times51$\,mm, at a pitch of about 50\,mm. A coloured sticker on each housing identifies the type: green for USB-A, pink for audio, and blue for power. The order of the three cables in the fixture is changed between trials. A socket board with three sockets (audio, USB-A, power) is clamped in the workspace. A printed ArUco marker of side $L=30$\,mm is placed next to each socket, with identifiers 11 (audio), 12 (USB-A), and 10 (power). The marker is a visual proxy for the socket, and the socket-to-marker offset is absorbed into taught reference views (Section~\ref{sec:refs}). Figure~\ref{fig:setup} shows the fixture and the board. A supervisor with an emergency stop is present during all motion.
+
+
+
+\subsection{Coordinate Frames and Notation}
+
+Five frames are used (Fig.~\ref{fig:frames}): the robot base $\{B\}$, the tool $\{T\}$, the camera $\{C\}$ ($x$ right, $y$ down, $z$ along the optical axis), the grasp frame $\{G\}$ at the TCP, and the marker frame $\{M\}$. A transform $\vect{T}_{AB}$ maps coordinates from $\{B\}$ to $\{A\}$ and has rotation $\vect{R}_{AB}$ and translation $\vect{t}_{AB}$. The camera pose in the base frame is
+\begin{equation}
+\vect{T}_{BC}=\vect{T}_{BT}\,\vect{T}_{TC},
+\label{eq:cam}
+\end{equation}
+where $\vect{T}_{BT}$ is the tool pose from forward kinematics at the image time stamp and $\vect{T}_{TC}$ is the hand--eye transform. A pixel $(u,v)$ with depth $Z$ and intrinsic matrix $\vect{K}$ (focal length $f$, principal point $(c_x,c_y)$) gives the camera-frame point $\vect{p}_C=Z\vect{K}^{-1}[u,v,1]^{\top}$ and the base-frame point $\vect{p}_B=\vect{R}_{BC}\vect{p}_C+\vect{t}_{BC}$. Bold lower case denotes vectors, bold upper case matrices, and $\|\cdot\|$ the Euclidean norm.
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=1.3cm, every node/.style={font=\small},
+  fr/.style={draw, rounded corners, minimum width=0.9cm, minimum height=0.6cm},
+  ar/.style={-{Stealth}, thick}]
+\node[fr] (B) {$\{B\}$};
+\node[fr, right=of B] (T) {$\{T\}$};
+\node[fr, right=of T] (C) {$\{C\}$};
+\node[fr, below=0.9cm of T] (G) {$\{G\}$};
+\node[fr, below=0.9cm of C] (M) {$\{M\}$};
+\draw[ar] (B) -- node[above] {$\vect{T}_{BT}$} (T);
+\draw[ar] (T) -- node[above] {$\vect{T}_{TC}$} (C);
+\draw[ar] (T) -- node[left] {$\vect{T}_{TG}$} (G);
+\draw[ar, dashed] (C) -- node[right] {observed} (M);
+\draw[ar, dashed] (B) .. controls +(0,-1.5) and +(-1.5,-0.6) .. node[below, pos=0.6] {board, unknown} (M);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Coordinate frames. The camera pose is the product of the tool pose from kinematics and the hand--eye transform. The grasp frame is at the fingertips. The marker pose in the base frame is not known and is observed by the camera.}
+\label{fig:frames}
+\end{figure}
+
+\subsection{Calibration}
+
+Camera intrinsics are obtained from the factory calibration of the Intel RealSense D405. The hand--eye transform $\vect{T}_{TC}$ was inherited from an earlier course-project calibration, with a translation of
+$(-8.03,-49.56,-90.98)$\,mm.
+
+The calibration was re-evaluated on 19 November 2026 using a 100\,mm ArUco marker with 16 valid samples and a chessboard observed from 19 poses. The existing hand--eye transform produced held-out reconstruction errors of 4.89\,mm for the marker and 8.25\,mm for the chessboard, with maximum errors of 8.9\,mm and 12.6\,mm, respectively. The factory camera intrinsics achieved a held-out RMS reprojection error of 0.245\,px, compared with 0.225\,px for the recalibrated intrinsics.
+
+Since the candidate calibrations did not provide a consistent improvement, the existing hand--eye transform and factory intrinsics were retained. With the kinematics alone, the same sticker appeared 19\,mm apart in clouds from seven scan views, while the estimated table height varied with a standard deviation of 4.9\,mm. This disagreement exceeds the grasp tolerance and motivates the averaging in Section~\ref{sec:grasp} and the image-space references in Section~\ref{sec:insertion}.
+
+\subsection{Task Formulation and Assumptions}
+
+Given the connector type $c\in\{\text{USB-A},\text{audio},\text{power}\}$, the system grasps that connector, brings it to the matching socket, and moves it to the taught seated view. The system reports \emph{seated view reached} when the marker size matches the taught seated size (Section~\ref{sec:insertion}). The assumptions are: the fixture lies inside a known rectangular search region, and the table height and the fixture's nominal top height are known; the jaw direction for each connector type is fixed in $\{B\}$; the approach to the connector is vertical and neighbouring connectors are not modelled as obstacles; the board is rigidly clamped; the marker is planar and roughly fronto-parallel to the camera at the socket; the plug is held rigidly in the fingers; and the socket axis is normal to the board.
+
+\subsection{Relation Between Grasping and Insertion}
+
+Grasping and insertion are coupled through the plug's pose in the gripper. The parallel gripper cannot reorient the plug in its fingers, so any grasp variation changes the plug's position relative to the tool. Over 31 depth captures of grasped plugs, the plug tip varied by 17--22\,mm in extension out of the gripper (standard deviation about 6\,mm), 3--8\,mm vertically, and 2--8\,mm laterally. The insertion stage therefore measures the plug's offset in the gripper after the grasp and shifts its goals, and the grasp stage passes on the identity of the grasped cable, which selects the socket (Fig.~\ref{fig:arch}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=0.5cm, every node/.style={font=\footnotesize, align=center},
+  blk/.style={draw, rounded corners, minimum width=3.6cm, minimum height=0.8cm},
+  ar/.style={-{Stealth}, thick}]
+\node[blk] (P) {Perception and localization\\colour, multi-view cloud, close views};
+\node[blk, below=of P] (G) {Grasp planning and execution\\vertical grasp, lift};
+\node[blk, below=of G] (X) {Transition\\post-grasp pose, socket selection,\\plug offset in gripper};
+\node[blk, below=of X] (V) {Marker servo and insertion\\pre-insertion, entrance, seated, release};
+\node[blk, right=1.0cm of G, minimum width=2.2cm] (S) {Task sequencer\\stages, retries};
+\draw[ar] (P) -- node[right] {cable, position} (G);
+\draw[ar] (G) -- node[right] {grasped cable} (X);
+\draw[ar] (X) -- node[right] {socket, offset} (V);
+\draw[ar] (V.east) -- ++(0.35,0) |- node[pos=0.25, right] {outcome} (S.south);
+\draw[ar] (S.north) |- (P.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{System architecture. Four stages run in sequence and share the arm, the wrist camera, and the hand--eye calibration. A sequencer decides the next action from the outcome of each stage. The grasped cable, not the requested one, determines the socket that is approached.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.82\textwidth,height=0.23\textheight,keepaspectratio]{fig_pipeline_flowchart.png}
+\caption{Grasping pipeline. A coarse localization from a multi-pose scan is refined by three close views; the grasp is fitted from the coloured pixels and executed along vertical lines.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Vision-Guided Connector Grasping}
+\label{sec:grasp}
+
+\subsection{Overview and Design Rationale}
+
+The pipeline (Fig.~\ref{fig:pipeline}) has a coarse and a fine stage. A coarse stage locates the requested connector in a point cloud of the whole search region by its colour. A fine stage views the connector from three close views, estimates its centre in each view, averages the estimates, fits a grasp from the coloured pixels, and executes a vertical grasp. No connector model is used. Colour is used because the connectors are thin, glossy, or dark, and depth alone is unreliable on them; the grasp tolerance is small because a pad is 6\,mm wide while the bodies are 6--36\,mm across.
+
+
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.80\textwidth,height=0.25\textheight,keepaspectratio]{fig_colour_segmentation.png}
+\caption{Colour detection. (a) Masks of the three connectors in one wrist-camera frame. (b) Hue of the green sticker and of the blue connector's pixels in four scan views. The two colours overlap in a narrow band, which the blob-level decision rejects.}
+\label{fig:colour}
+\end{figure*}
+
+\subsection{Colour-Based Detection}
+
+Each image is converted to HSV (hue $H\in[0,179]$, saturation $S$ and value $V\in[0,255]$). A pixel belongs to connector type $c$ if
+\begin{equation}
+M_c(u,v)=\mathbb{1}[H\in\mathcal{H}_c]\,\mathbb{1}[S\ge S_c]\,\mathbb{1}[V\ge V_c],
+\label{eq:mask}
+\end{equation}
+where $\mathcal{H}_c$, $S_c$, and $V_c$ are the hue interval and the saturation and value floors measured for the sticker of $c$ under the laboratory lighting. The mask is opened with a $3\times3$ element.
+
+Green and blue are close in hue, and about 5\% of the pixels of the blue connector (shaded, saturated edges) fall inside the green range (Fig.~\ref{fig:colour}). A per-pixel rule would take the blue connector for green when no green connector is present. We therefore group all green-or-blue pixels into connected blobs $\mathcal{B}_k$ first and decide the colour of each blob once, from the median hue
+\begin{equation}
+\tilde h_k=\operatorname{median}\{H(u,v):(u,v)\in\mathcal{B}_k\cap\mathcal{G}\},
+\label{eq:blob}
+\end{equation}
+where $\mathcal{G}$ is the set of pixels with $H\in[80,125]$, $S\ge100$, and $V\ge40$. A blob is green if $\tilde h_k\le97$, blue if $\tilde h_k\ge100$, and rejected in between; small blobs are discarded.
+
+
+
+\subsection{Coarse Localization}
+
+The arm starts from a fixed home pose with the gripper open and visits seven scan poses recorded in advance, with the camera 0.20--0.29\,m from the workspace and the optical axis tilted 30$^\circ$--71$^\circ$ from the vertical. A pose that falls within 3$^\circ$ of a joint limit is skipped; in our setup one of the seven is skipped. Each view is the per-pixel median of three depth frames. Pixels are back-projected, cleaned (removal of depth jumps larger than 3\,mm in a $3\times3$ neighbourhood, voxel averaging at 0.8\,mm, and removal of points with fewer than four neighbours within 3\,mm), and stacked in $\{B\}$ with the kinematics only. A registration refinement by iterative closest point is not used, because a flat table constrains only height and tilt.
+
+A plane $\vect{n}^{\top}\vect{p}+d=0$ is fitted by RANSAC \cite{fischler1981ransac} to the points within 30\,mm of the known table height (inlier threshold 3\,mm), and the height of a point above the table is $h(\vect{p})=\vect{n}^{\top}\vect{p}+d$. Coloured points with $3<h<80$\,mm inside the search region are clustered with DBSCAN \cite{ester1996dbscan} (radius 3\,mm). Among clusters whose horizontal extent is at most 50\,mm, the largest gives the target
+\begin{equation}
+\begin{aligned}
+ &\vect{x}_t=\frac{1}{|C^\ast|}\sum_{\vect{p}\in C^\ast}\vect{p},\\ &\quad  C^\ast=\arg\max_{C:\ \mathrm{ext}_{xy}(C)\le 50\,\mathrm{mm}}|C|.
+\end{aligned}
+\label{eq:target}
+\end{equation}
+If no cluster of the requested colour exists, the connector is reported absent and the arm does not move further. Figure~\ref{fig:cloud} shows an example.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{cloud_power_scan.png}
+\caption{Coarse localization of the power connector. Merged scan around the fixture, coloured points, the chosen cluster, and the search region. The star marks the estimated connector position.}
+\label{fig:cloud}
+\end{figure}
+
+\subsection{Close Views and Averaged Connector Centre}
+
+Three close views are taken around $\vect{x}_t$ at azimuth $\alpha$ (from $+x$ toward $+y$ of $\{B\}$) and tilt $\theta$ from the vertical, at distance $d_v=0.20$\,m, with $(\alpha,\theta)\in\{(0^\circ,0^\circ),(90^\circ,30^\circ),(270^\circ,30^\circ)\}$. The camera centre and optical axis are
+\begin{equation}
+\begin{aligned}
+ &\vect{c}_v=\vect{x}_t+d_v\begin{bmatrix}\sin\theta\cos\alpha\\ \sin\theta\sin\alpha\\ \cos\theta\end{bmatrix},\\ &\quad  \vect{a}_z=\frac{\vect{x}_t-\vect{c}_v}{d_v},
+\end{aligned}
+\label{eq:view}
+\end{equation}
+and the orientation is the smallest rotation from the home orientation that points the optical axis along $\vect{a}_z$. The tool pose that realizes it follows from (\ref{eq:cam}) as $\vect{T}_{BT}=\vect{T}_{BC}\vect{T}_{TC}^{-1}$. Aiming every view at $\vect{x}_t$ keeps the connector near the image centre, and a minimal rotation avoids wrist spin. A view is replaced by a milder one (tilt reduced to 70\%, or distance $\times1.2$) if the fingertips would be less than 35\,mm above the target or no inverse-kinematics solution exists. At each view the arm settles for 0.4\,s and five depth frames are median-combined. The arm then returns home, and the grasp is planned and executed from there.
+
+In view $i$, the coloured region nearest the image position of $\vect{x}_t$ is selected; at least 15 of its 3-D points must lie within 40\,mm of $\vect{x}_t$ horizontally. Its height $z_{c,i}$ is the median height of those points. The four corners $(u_j,v_j)$ of its minimum-area image rectangle are projected along their viewing rays $\vect{r}_j=\vect{R}_{BC}\vect{K}^{-1}[u_j,v_j,1]^{\top}$ onto the horizontal plane at $z_{c,i}$:
+\begin{equation}
+\vect{q}_j=\vect{t}_{BC}+\vect{r}_j\,\frac{z_{c,i}-t_{BC,z}}{r_{j,z}},\qquad \vect{m}_i=\frac14\sum_{j=1}^{4}\vect{q}_j,
+\label{eq:centre}
+\end{equation}
+which gives the centre $\vect{m}_i$ and the side lengths $\ell_i\ge w_i$ of the rectangle. The rectangle is fitted in the image rather than to the 3-D points because depth on glossy connectors distorts the principal axes of the points.
+
+A tilted view displaces the estimated centre toward its own camera side by about 7--10\,mm, and the two tilted views are displaced in opposite directions. The method therefore averages the centres of all views $\mathcal{V}$ that see the connector,
+\begin{equation}
+\bar{\vect{m}}=\frac{1}{|\mathcal{V}|}\sum_{i\in\mathcal{V}}\vect{m}_i,\qquad |\mathcal{V}|\ge2.
+\label{eq:mean}
+\end{equation}
+If each view is modelled as $\vect{m}_i=\vect{m}^\ast+\vect{b}_i+\boldsymbol{\varepsilon}_i$ with a bias $\vect{b}_i$ toward the camera side, equal and opposite biases cancel in the mean. The data are consistent with this model (Section~\ref{sec:results}), but the cause of the bias (hand--eye transform, kinematics, or depth) is not established. The grasp is planned from the first view that yields a plan, with its rectangle centre replaced by $\bar{\vect{m}}$; a cable seen in only one view is planned from that view.
+
+\subsection{Grasp Pose Generation}
+
+\textbf{Jaw direction.} The jaws close along a horizontal direction $\vect{j}=(\cos\varphi_c,\sin\varphi_c)$ fixed per connector type in $\{B\}$: along the fixture's long axis ($\varphi=93^\circ$) for USB-A and power, and across it ($\varphi=3^\circ$) for audio, whose barrel lies along the fixture. A fixed direction is used because the rectangle of a nearly square coloured region has no reliable short side.
+
+\textbf{Grasp height.} The height $z_s$ of the supporting surface is the modal height, in 3\,mm bins, of the depth points in a ring 12--35\,mm around the connector. It is accepted if it lies within 4\,mm of the nominal fixture height $z_{\text{nom}}=-12$\,mm, and otherwise $z_{\text{nom}}$ is used. The TCP is placed at $z_g=z_s+\delta_z$ with $\delta_z=5$\,mm, so that the 25\,mm pads cover the connector from the bottom up.
+
+\textbf{Candidates.} With $\vect{j}_\perp$ the horizontal normal to $\vect{j}$, candidate $k$ has position
+\begin{equation}
+\begin{aligned}
+ &\vect{p}_k=\begin{bmatrix}\bar{\vect{m}}+\Delta_k\vect{j}_\perp\\ z_g\end{bmatrix},\\ &\quad  \Delta_k\in\{-6,-3,0,3,6\}\,\text{mm},
+\end{aligned}
+\label{eq:cand}
+\end{equation}
+limited to $|\Delta_k|\le\min(6\,\text{mm},\,\ell_\perp/2-w_f/2)$, where $\ell_\perp$ is the rectangle side along $\vect{j}_\perp$ and $w_f=6.0$\,mm is the pad width. The opening is $w+2\mu$ with the rectangle's short side $w$ and clearance $\mu=12$\,mm. Candidates are ranked by a cost that favours the centre position; in all recorded grasps the 0\,mm shift ranked first.
+
+\textbf{Grasp frame.} The approach axis points down, the jaw axis is horizontal, and the pre-grasp and lift positions lie 60\,mm and 80\,mm above the grasp position:
+\begin{equation}
+\begin{aligned}
+\vect{z}_G&=[0,0,-1]^{\top},\quad \vect{y}_G=\rho[\vect{j};0],\\
+\vect{x}_G&=\vect{y}_G\times\vect{z}_G,\\
+\vect{p}_{\text{pre}}&=\vect{p}-s_p\vect{z}_G,
+\end{aligned}
+\label{eq:frame}
+\end{equation}
+with jaw polarity $\rho=\pm1$ and $s_p=60$\,mm ($s_l=80$\,mm for the lift). The tool pose that places the TCP at $\vect{T}_{BG}$ is $\vect{T}_{BT}=\vect{T}_{BG}\vect{T}_{TG}^{-1}$.
+
+\subsection{Feasibility and Execution}
+
+Before the arm moves, each candidate is checked in rank order. It must have an inverse-kinematics solution for the pre-grasp pose seeded at the current joints $\vect{q}_0$, all joints at least 3$^\circ$ inside their limits, and straight Cartesian lines for descent and lift with joint steps of at most 0.1\,rad per 5\,mm and the TCP above the table. The two jaw polarities close identically, so the one that turns joint 6 least is chosen:
+\begin{equation}
+\rho^\ast=\arg\min_{\rho\in\mathcal{F}}\ \bigl|q_{\text{pre},6}(\rho)-q_{0,6}\bigr|,
+\label{eq:pol}
+\end{equation}
+where $\mathcal{F}$ is the set of feasible polarities. If no candidate is feasible, no motion is made.
+
+Joint moves from $\vect{q}_0$ to $\vect{q}_1$ in time $T_d$ follow a quintic time law
+\begin{equation}
+\begin{aligned}
+ &\vect{q}(t)=\vect{q}_0+(\vect{q}_1-\vect{q}_0)(10\vartheta^3-15\vartheta^4+6\vartheta^5),\\ &\quad  \vartheta=t/T_d,
+\end{aligned}
+\label{eq:quintic}
+\end{equation}
+The quintic profile starts and ends with zero velocity and acceleration, with a peak velocity of 1.875 times the average velocity. The final configuration uses an average joint speed of $37^\circ$/s and a maximum joint velocity of $70^\circ$/s. The duration of each movement is adjusted to respect these
+limits, with a minimum joint movement duration of 1.0\,s. Straight Cartesian movements for descent and lift use an average speed of 0.05\,m/s, with a minimum duration of 1.5\,s. The earlier grasping experiments were conducted using an average joint speed of $25^\circ$/s and a maximum joint velocity of $60^\circ$/s.
+
+The arm moves to the pre-grasp pose, the gripper opens to the planned width, and the tool descends along a straight line, arriving at rest. The gripper closes at a limited rate and contact is declared when the measured finger position lags its command by more than 5\% of the range for three consecutive 40\,ms steps; it then adds a 4\% squeeze and holds for 0.5\,s. The tool then lifts 80\,mm.
+
+\subsection{Hold Cues and Failure Handling}
+
+Two cues are recorded after the lift. The \emph{finger cue} counts the grasp as holding if the final finger position is short of the empty-closed position by 2.5\%. The \emph{camera cue} compares the median depth between the fingertips ($<0.20$\,m) with the depth of the table in the lower image corners (at least 0.08\,m farther). Both are weak for thin connectors (Section~\ref{sec:results}) and, in the final configuration, they are recorded but do not stop the sequence. Failures handled at run time are: requested colour not found (the cable is skipped), close views unreachable, no feasible candidate (no motion), a target outside joint limits, and an arm that stops short of a target or faults (the sequence aborts).
+
+\begin{algorithm}[!htbp]
+\caption{Colour-based grasp of connector $c$}
+\label{alg:grasp}
+\begin{algorithmic}[1]
+\STATE Move home; open gripper
+\FOR{each scan pose within joint limits}
+  \STATE Capture colour and median depth; cloud and coloured points via (\ref{eq:cam}), (\ref{eq:mask}), (\ref{eq:blob})
+\ENDFOR
+\STATE Fit table plane; cluster coloured points; $\vect{x}_t$ by (\ref{eq:target}); \textbf{if} none, report absent and stop
+\FOR{each close view $(\alpha,\theta)$}
+  \STATE Compute camera pose (\ref{eq:view}); move; settle; capture
+\ENDFOR
+\STATE Return home; $\vect{m}_i$ by (\ref{eq:centre}); $\bar{\vect{m}}$ by (\ref{eq:mean})
+\STATE Build candidates (\ref{eq:cand}), (\ref{eq:frame}); choose first feasible with $\rho^\ast$ (\ref{eq:pol}); \textbf{if} none, stop
+\STATE Move to pre-grasp; descend; close until contact; squeeze; hold
+\STATE Lift 80\,mm; record hold cues; hand over to insertion
+\end{algorithmic}
+\end{algorithm}
+
+\section{Vision-Guided Alignment and Insertion}
+\label{sec:insertion}
+
+\subsection{Formulation}
+
+After the grasp, the plug must be brought to its socket and pushed in along the socket axis. A full insertion needs alignment in two lateral directions, tilt and roll, and then controlled travel along the axis. The method controls three translations only. The tool orientation is held at the rotation $\vect{R}_h$ it has when the servo starts, which comes from a post-grasp pose levelled once against the board so that the optical axis is within $0.5^\circ$ of the board normal. Plug tilt and roll relative to the socket are neither measured nor corrected.
+
+\subsection{Features and Error}
+
+A marker is detected in each colour frame. Its corners $\vect{u}_i=(u_i,v_i)$, $i=1,\dots,4$, give the image features
+\begin{equation}
+\vect{u}_c=\frac14\sum_{i=1}^{4}\vect{u}_i,\qquad s=\frac14\sum_{i=1}^{4}\|\vect{u}_{i+1}-\vect{u}_i\|,
+\label{eq:feat}
+\end{equation}
+the marker centre (px) and mean side length (px), with $\boldsymbol{\xi}=(\vect{u}_c,s)$ and indices modulo 4. For a fronto-parallel marker of side $L$, the pinhole model gives the marker distance and the camera-frame position of its centre
+\begin{equation}
+\hat Z=\frac{fL}{s},\qquad \vect{P}(\boldsymbol{\xi})=\hat Z\begin{bmatrix}(u_{c,x}-c_x)/f\\(u_{c,y}-c_y)/f\\1\end{bmatrix}.
+\label{eq:pos}
+\end{equation}
+Distance comes from apparent size rather than from depth; at 130\,mm one pixel of side length corresponds to about 1.3\,mm. Each stage has a desired feature vector $\boldsymbol{\xi}^\ast$ taught as an image of the marker at a desired pose (Section~\ref{sec:refs}). The error is the camera displacement that would bring the marker to its desired image position and size,
+\begin{equation}
+\vect{e}=\vect{P}(\boldsymbol{\xi})-\vect{P}(\boldsymbol{\xi}^\ast)\in\mathbb{R}^3\ \text{(camera frame)}.
+\label{eq:err}
+\end{equation}
+A pure camera translation moves the marker point rigidly in $\{C\}$, so moving the camera by $\vect{e}$ takes $\vect{P}(\boldsymbol{\xi})$ to $\vect{P}(\boldsymbol{\xi}^\ast)$.
+
+\textbf{Relation to classical IBVS.} For a point feature $(x,y)=(X/Z,Y/Z)$ and camera translation $\vect{v}$, the interaction matrix of the vector $(x,y,Z)$ is invertible, and classical IBVS commands $\vect{v}=-\lambda\vect{L}^{+}(\boldsymbol{\xi}-\boldsymbol{\xi}^\ast)$. We instead invert the model in closed form, which is a full non-linearised step with unit gain. The interaction matrix is never formed, and convergence speed is set by the motion profile, not by a gain.
+
+\textbf{Translation only.} With $\vect{R}_{BT}=\vect{R}_h$ constant, camera and tool translate together, and the base-frame step for an error $\tilde{\vect{e}}$ is
+\begin{equation}
+\Delta\vect{p}_B=\vect{R}_h\,\vect{R}_{TC}\,\tilde{\vect{e}}.
+\label{eq:step}
+\end{equation}
+Only the rotation of the hand--eye transform enters; its translation, the camera offset, drops out because the orientation never changes. A residual rotation error changes the direction of each step, and the next observation corrects it.
+
+\textbf{Sideways-first rule.} In the entrance stage, let $\vect{e}_{xy}$ be the lateral components of $\vect{e}$. If $\|\vect{e}_{xy}\|>\delta_a=2.5$\,mm and fewer than five consecutive such corrections have been made, the commanded error is lateral only, $\tilde{\vect{e}}=[e_x,e_y,0]^{\top}$; otherwise $\tilde{\vect{e}}=\vect{e}$. The counter resets once $\|\vect{e}_{xy}\|\le\delta_a$. The plug is thus lined up before it moves toward the board.
+
+\textbf{Speed.} The tool speed for a step of length $\|\tilde{\vect{e}}\|$ is $v=\min(v_{\max},\max(v_{\min},2\|\tilde{\vect{e}}\|))$ with $v_{\min}=10$\,mm/s. The limit $v_{\max}$ is 80\,mm/s in the pre-insertion stage and in the entrance stage while $s<60$ px, 15\,mm/s in the entrance stage while $s\ge60$ px (about the last 80\,mm before the board), and 15\,mm/s in the seated stage. Speeds in contact are capped at 30\,mm/s.
+
+\subsection{Taught Reference Views and Grasp Compensation}
+\label{sec:refs}
+
+Each socket has three taught views of its marker, each a centre and a size in pixels: a \emph{pre-insertion} stand-off view about 300\,mm from the board, an \emph{entrance} view with the plug at the socket mouth, and a \emph{seated} view with the plug fully inserted. The first two are taught by placing the arm by hand and recording the median features over about one second. The seated view is taught with a person in the loop: from the entrance the operator steers the plug in with commands of at most 3\,mm and says when it looks seated, and the features at that moment are stored. Insertion depth is therefore a human judgement and not computed from connector geometry (Fig.~\ref{fig:taught}). A constant image-space offset of a few tens of pixels, tuned by hand, is applied to the audio entrance goal.
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.25\textheight,keepaspectratio]{fig_taught_views.png}
+\caption{Wrist-camera images recorded while teaching the insertion views, cropped to the socket row. In the USB-A and power images, the operator's finger is visible pressing the plug during the demonstration. The plug is at the socket mouth or inside it, which is where the entrance and seated features are recorded.}
+\label{fig:taught}
+\end{figure*}
+
+\textbf{Lateral compensation.} The plug's lateral position between the fingertips is estimated once at the start from the midpoint of the two fingertips in the image (median over 15 frames). The goal centres move by the difference from the value at teaching time, and a shift above 25 px is rejected as a detection error. This is used for audio and power.
+
+\textbf{Tip-based compensation (USB-A).} For USB-A a taught tip position $\vect{T}_0=(x_0,y_0)$ exists. At the start, the tip position $\vect{T}=(x,y,z)$ in $\{C\}$ is measured from the median of six aligned depth frames, as the topmost part of the closest blob that reaches the lower image. With $\Delta=\vect{T}-\vect{T}_0$ and $Z^\ast=fL/s^\ast$, the goals move by
+\begin{equation}
+\begin{aligned}
+ &\Delta u=\frac{f\,\Delta x}{Z^\ast},\\ &\quad  \Delta v=\frac{f\,\Delta y}{Z^\ast},\\ &\quad  s'=\frac{fL}{Z^\ast+\Delta z}.
+\end{aligned}
+\label{eq:tip}
+\end{equation}
+This is a first-order correction. For USB-A the extension component $\Delta z$ is set to zero, because including it moved the seated goal about 12\,mm short of the taught depth (Section~\ref{sec:disc}).
+
+\begin{figure}[!htb]
+\centering
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tikzpicture}[every node/.style={font=\scriptsize, align=center},
+  blk/.style={draw, rounded corners, minimum width=1.65cm, minimum height=0.66cm, inner sep=2pt},
+  ar/.style={-{Stealth}, thick}]
+\node[blk] (cam) at (0,0) {Wrist\\camera};
+\node[blk] (det) at (2.1,0) {Marker\\detection $\boldsymbol{\xi}$};
+\node[blk] (err) at (4.55,0) {Error\\$\vect{e}=\vect{P}(\boldsymbol{\xi})-\vect{P}(\boldsymbol{\xi}^\ast)$};
+\node[blk] (rule) at (4.55,-1.15) {Sideways-first,\\speed schedule};
+\node[blk] (traj) at (4.55,-2.3) {Straight line,\\quintic time law};
+\node[blk] (arm) at (2.1,-2.3) {Arm\\(joint trajectory)};
+\node[blk] (cont) at (0,-2.3) {Contact\\tests};
+\node[above=0.04cm of err] {goal $\boldsymbol{\xi}^\ast$ (taught, shifted)};
+\draw[ar] (cam) -- (det); \draw[ar] (det) -- (err);
+\draw[ar] (err) -- (rule);
+\draw[ar] (rule) -- node[right] {$\tilde{\vect{e}}$} (traj);
+\draw[ar] (traj) -- (arm);
+\draw[ar] (arm.north) -- (2.1,-1.15) -| node[pos=0.25,above] {motion} (cam.south);
+\draw[ar,dashed] (arm) -- (cont);
+\draw[ar,dashed] (cont.south) -- ++(0,-0.35) -| node[pos=0.5,below] {stop} (traj.south);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Servo architecture. The marker's image features give a camera-frame error, which is limited by the sideways-first rule and speed schedule, and executed as a straight-line trajectory with a quintic time law. Contact tests compare commanded and measured motion and stop the arm.}
+\label{fig:servo}
+\end{figure}
+
+\subsection{Motion Generation}
+
+Every commanded translation is a straight Cartesian line of the tool, planned by a motion-planning service with waypoints at most 5\,mm apart and converted to joint waypoints fitted by cubic polynomials in the path fraction $\sigma\in[0,1]$. The motion along the path is a quintic in time,
+\begin{equation}
+\sigma(t)=\dot\sigma_0 t+c_3t^3+c_4t^4+c_5t^5,\quad t\in[0,T_d],
+\label{eq:sigma}
+\end{equation}
+with $\sigma(0)=0$, $\dot\sigma(0)=\dot\sigma_0$, $\ddot\sigma(0)=0$, $\sigma(T_d)=1$, $\dot\sigma(T_d)=\dot\sigma_T$, and $\ddot\sigma(T_d)=0$. The coefficients solve
+\begin{equation}
+\begin{bmatrix}T_d^3&T_d^4&T_d^5\\3T_d^2&4T_d^3&5T_d^4\\6T_d&12T_d^2&20T_d^3\end{bmatrix}
+\begin{bmatrix}c_3\\c_4\\c_5\end{bmatrix}=
+\begin{bmatrix}1-\dot\sigma_0T_d\\\dot\sigma_T-\dot\sigma_0\\0\end{bmatrix}.
+\label{eq:coef}
+\end{equation}
+The initial rate $\dot\sigma_0$ is the measured joint velocity projected on the path tangent, so a replacement trajectory starts at the speed the arm already has, and position, velocity, and acceleration are continuous at each splice. The end rate is $\dot\sigma_T=0$ for a final move and $\dot\sigma_T=v/L_p$ for a cruise piece of length $L_p$. The duration $T_d$ is the value closest to a nominal one ($\max(0.6,1.875L_p/v)$ for a final move, $\max(0.3,2L_p/(\dot\sigma_0L_p+v))$ for a cruise piece) that keeps $\dot\sigma\ge0$ and $\sigma\le1.02$.
+
+At every camera frame (about 12 observations per second) the marker is detected and $\vect{e}$ is computed. A new trajectory is sent only after half of the previous one has elapsed, because replacing it at every frame was found to stall the arm. A \emph{cruise} piece has length $\min(vH,\|\tilde{\vect{e}}\|-d_f)$ along $\tilde{\vect{e}}$, with horizon $H=1.2$\,s and $d_f=15$\,mm. If $\|\vect{e}\|\le d_f$, or a cruise piece would be shorter than 10\,mm, one \emph{final move} covers the rest and ends at rest. In the entrance stage $d_f=0$ so that it never ends at rest (Fig.~\ref{fig:servo}).
+
+
+
+\subsection{Insertion Execution and Contact Handling}
+
+Starting from the post-grasp pose with the plug held, three stages run in sequence.
+\begin{enumerate}
+\item \textbf{Pre-insertion.} Servo to the pre-insertion view; done when the marker centre is within 9 px of the goal in each image axis and its size within 4 px. The arm stops and pauses for 1\,s.
+\item \textbf{Entrance.} Servo to the entrance view with the sideways-first rule. The stage ends without stopping once $\|\vect{e}\|\le15$\,mm and $\|\vect{e}_{xy}\|\le8$\,mm. A contact stop within 15\,mm of the goal also counts as arrival.
+\item \textbf{Seated.} The goal size is the taught seated size $s^\ast_s$ and the goal centre is the marker centre at the first valid frame of this stage, so only depth is servoed:
+\begin{equation}
+\begin{aligned}
+ &\vect{e}=\vect{P}(\vect{u}_0,\hat Z)-\vect{P}(\vect{u}_0,\hat Z^\ast_s),\\ &\quad  \hat Z^\ast_s=\frac{fL}{s^\ast_s}.
+\end{aligned}
+\label{eq:seat}
+\end{equation}
+The camera moves along the line of sight to the marker point. A plug already in the socket cannot be re-centred, so lateral error is held and not corrected. The stage is done when $|s-s^\ast_s|\le1$ px, or when the marker disappears in the last frames at a size within 4 px of $s^\ast_s$. It is abandoned after six consecutive small corrections that never arrive.
+\end{enumerate}
+
+\textbf{Contact detection without force sensing.} Two tests compare commanded and measured tool motion. In the \emph{following test}, let $a(t)$ be the arc length the plan says should be covered by time $t$ and $m$ the tool displacement since the piece was sent. If $a(t-0.2\,\text{s})>4$\,mm and $m<\kappa\,a(t-0.2\,\text{s})$, the arm is blocked, with $\kappa=0.3$ for cruise pieces and $0.5$ for final moves. In the \emph{stall test}, during a final move, the measured tool speed $v_m$ over a sliding window is compared with the planned speed $v_p$: if $v_p>2$\,mm/s and $v_m<0.25v_p$ for a hold time, the arm is stalled. Window and hold time shrink with the planned peak speed so that the command overruns the contact by about 3\,mm (total detection time clipped to 0.16--0.65\,s). When one fires, the arm stops and holds; in the seated stage this ends the stage like an arrival, and elsewhere it aborts the run.
+
+If the marker is not detected in more than six consecutive frames, the run is aborted, except at the end of the seated stage as described above.
+
+\textbf{Termination and verdict.} After the seated stage the marker is measured again (median of 10 frames). The seated view is reported as \emph{reached} when
+\begin{equation}
+|s-s^\ast_s|\le2.5\ \text{px}\quad(\approx3\ \text{mm of distance}),
+\label{eq:verdict}
+\end{equation}
+and as \emph{not reached} if the marker cannot be seen. The lateral error relative to the taught seated centre is reported but is not part of the verdict, because it depends on how the plug sits in the grasp. The gripper is then partially opened, so that the fingers do not knock neighbouring cables; the tool moves 150\,mm straight back along the camera axis at up to 80\,mm/s (100, 60, and 30\,mm are tried if no straight path exists); and the gripper opens fully. Retreat happens only if the release succeeded, because backing off while still gripping would pull the plug out.
+
+\begin{algorithm}[!htbp]
+\caption{Marker-based translation servo and insertion}
+\label{alg:servo}
+\begin{algorithmic}[1]
+\REQUIRE Taught goals $\boldsymbol{\xi}^\ast_{\text{pre}},\boldsymbol{\xi}^\ast_{\text{ent}},\boldsymbol{\xi}^\ast_{\text{seat}}$; side $L$; held rotation $\vect{R}_h$
+\STATE Measure plug offset; shift $\boldsymbol{\xi}^\ast_{\text{ent}},\boldsymbol{\xi}^\ast_{\text{seat}}$ (\ref{eq:tip})
+\FOR{stage $\in\{\text{pre},\text{ent},\text{seat}\}$}
+  \LOOP
+    \STATE Detect marker; \textbf{if} lost for more than 6 frames, \textbf{abort}
+    \STATE $\vect{e}\leftarrow\vect{P}(\boldsymbol{\xi})-\vect{P}(\boldsymbol{\xi}^\ast)$ (\ref{eq:err})
+    \IF{stage reached} \STATE \textbf{break} \ENDIF
+    \STATE Apply sideways-first rule $\rightarrow\tilde{\vect{e}}$
+    \IF{blocked (following test)}
+      \STATE stop; \textbf{if} entrance and $\|\vect{e}\|\le15$\,mm \textbf{break}, \textbf{else abort}
+    \ENDIF
+    \IF{send time reached}
+      \STATE Send cruise piece or final move, quintic line, step (\ref{eq:step}), (\ref{eq:sigma})
+      \STATE \textbf{if} final move, wait while checking the stall test
+    \ENDIF
+  \ENDLOOP
+\ENDFOR
+\STATE Measure marker; verdict (\ref{eq:verdict}); partial open; retreat 150\,mm; open fully
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Handling of Grasp Uncertainty}
+
+The grasp stage leaves two kinds of uncertainty: where the connector sits between the fingertips, and how far it protrudes. The first is measured and removed from the goals by the lateral and tip compensations. The second, the protrusion, is covered by the taught entrance and seated depths, and the contact tests stop the arm if a plug sits further out than taught. Hand--eye error is absorbed in free space by the closed loop on the marker, because the marker, not a calibrated pose, defines the goal.
+
+\section{Integrated Task Execution}
+\label{sec:integration}
+
+For each requested cable, the stages of Fig.~\ref{fig:arch} run in order. The arm is homed and the connector is localized and grasped (Algorithm~\ref{alg:grasp}). The arm then returns home and moves to the post-grasp pose. There the marker of the grasped cable is chosen, the plug offset is measured, and the servo runs (Algorithm~\ref{alg:servo}). The grasp stage passes the identity of the grasped cable and the stage outcome; the servo returns an outcome class. No further check that the connector is still held is made between the grasp and the servo. A cable is counted as completed only if the seated view is reached.
+
+Transitions are conditioned on stage outcomes. A requested colour that is not found marks the cable absent, with no retry. A grasp stage that faults is retried once. If the marker is lost before the seated stage, with the plug still held, the insertion is retried once from home. If the servo stops before the seated stage ends, the plug is released and the cable is marked failed; it is not retried, because the gripper is empty. A run stops if two cables in a row fail, if the distance to the goal changes by less than 1\,mm for 30\,s, or after 600\,s. After a failed insertion or a stopped arm, an operator removes any connector left in the gripper.
+
+\section{Experimental Evaluation and Results}
+\label{sec:results}
+
+\subsection{Protocol and Metrics}
+
+All results come from the physical arm, from development runs of 1--6 December 2026, in which the three connectors were grasped in sequence and passed to the insertion stage. The parameters (colour ranges, view averaging, hold-cue handling, servo settings) were revised during these runs. We report counts with exact $n$ and Wilson intervals \cite{wilson1927}, and descriptive statistics. The metrics are:
+\begin{itemize}
+\item \emph{Planning consistency}: horizontal distance between the planned grasp centre and the six-view scan estimate $\vect{x}_t$ of the same connector. The scan estimate is the reference.
+\item \emph{Stage times} of the scan and close views, planning, and execution.
+\item \emph{Hold cues} (finger and camera cues of the grasp stage).
+\item \emph{Seated view reached}, defined by (\ref{eq:verdict}) and fixed before the numbers in Table~\ref{tab:ins} were computed.
+\end{itemize}
+The original experimental plan specified a grasp success target of 95\% and connector-specific insertion success targets of 90\% for audio, 80\% for IEC power, and 70\% for USB-A. The observed seated-view arrival rates were 87.5\%, 80.0\%, and 85.7\%, respectively. Seating was also checked by a human operator, who inspected the plug after each attempt. No electrical or force sensor was used, so the check is visual. The seated-view criterion (\ref{eq:verdict}) is the automatic decision made by the system.
+
+\subsection{Grasping Performance}
+
+The record contains 78 grasp attempts, of which 65 reached execution. Seven stopped at the colour stage because no marker of the requested colour was found (one cause was a white-balance change that moved the colour ranges), one stopped before the scan, and five were interrupted.
+
+\textbf{Close-view consistency.} The two tilted views disagree on the same connector by a median of 15.6\,mm (USB-A, $n=15$), 18.2\,mm (audio, $n=16$), and 20.7\,mm (power, $n=21$), as each is displaced toward its own camera side.
+
+\textbf{Effect of averaging.} Using the first view that sees the connector, the planned centre was 7.9\,mm on average from the scan estimate, and with the mean over views, 2.6\,mm; the averaged centre was closer in 50 of 52 picks (Table~\ref{tab:plan}, Fig.~\ref{fig:plan}). Since the scan estimate is not ground truth, this shows that the averaged plan agrees with the independent scan, not that it is accurate.
+
+\begin{table}[!htbp]
+\caption{Distance of the planned grasp centre to the six-view scan estimate (not ground truth), mean (max).}
+\label{tab:plan}
+\centering
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrcc@{}}
+\toprule
+Connector & Picks & First view (mm) & Mean of views (mm)\\
+\midrule
+USB-A & 15 & 5.6 (10.6) & 1.9 (3.5)\\
+Audio & 16 & 9.2 (10.7) & 2.0 (3.0)\\
+Power & 21 & 8.7 (12.7) & 3.5 (5.0)\\
+All & 52 & 7.9 & 2.6\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{fig_planning_accuracy.png}
+\caption{Distance of the planned grasp centre to the six-view scan estimate, for the first close view and for the mean of the views (52 picks).}
+\label{fig:plan}
+\end{figure}
+
+\textbf{Planned grasps and execution.} Figure~\ref{fig:grasp3} shows the planned grasp and the scene after the lift for each of the three connectors, Fig.~\ref{fig:overlay} shows the power grasp in more detail with the pads drawn to scale, and Fig.~\ref{fig:exec} shows the executions. The median fitted coloured regions are $10.5\times7.9$\,mm (USB-A), $15.1\times6.6$\,mm (audio), and $34.3\times21.3$\,mm (power).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{grasp_overlay_power.png}
+\caption{Planned grasp for the power connector. Close view with the coloured region, the scan position, and the finger pads drawn to scale at fingertip height.}
+\label{fig:overlay}
+\end{figure}
+
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.5\textheight,keepaspectratio]{fig_app_grasp_per_cable.png}
+\caption{Grasp of each of the three connectors (audio, USB-A, power). Left: planned finger pads (red, to scale), the coloured region (green outline), the scan position (yellow circle) and the planned grasp point (cross) on the close view. Right: wrist-camera view after the lift.}
+\label{fig:grasp3}
+\end{figure}
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.23\textheight,keepaspectratio]{fig_execution_sequences.png}
+\caption{Execution of a grasp for each connector: approach, descent, closed gripper, and after the lift, from the wrist-camera video.}
+\label{fig:exec}
+\end{figure*}
+
+\textbf{Hold cues and outcomes.} Of the 65 executed grasps, 60 were reported as held, and 5 were rejected by a hold gate that has since been removed (audio 4, power 1). Among the 60 grasps with logged cues, the finger cue was never positive, even for plugs later carried to the socket, and the camera cue was positive in 51 (USB-A 19 of 19, power 23 of 26, audio 9 of 15). The cues are weak for thin connectors, so the hold gate was removed and the cues are only recorded. In the last 19 attempts, after the colour ranges and the view average had been set, 16 reached execution; one was stopped because the cable was not found and two were interrupted. All 16 closed on the connector and completed the lift (power 9, audio 4, USB-A 3), with a median grasp-stage time of 60--70\,s in the runs before the arm speed-up. At the final arm speeds ($37^\circ$/s average, $70^\circ$/s peak joint speed) the median first-attempt grasp stage took 35.2\,s for audio (n=11), 32.5\,s for USB-A (n=11), and 66.7\,s for power (n=14), from the logs of the runs from 19:42 on 6 December and of 10 December. The operator observed no failed grasp among them (16 of 16, Wilson 95\% lower bound 80\%).
+
+\subsection{Visual Alignment Performance}
+
+Alignment is evaluated on the same 25 insertion attempts as insertion, because every attempt includes the pre-insertion and entrance stages. Figure~\ref{fig:sequence} shows frames, and Fig.~\ref{fig:size} and Fig.~\ref{fig:offset} show plots, for one run (power connector); Fig.~\ref{fig:togo} shows the distance to the goal for all attempts. The marker size approaches the taught size through the stages, and the camera-frame lateral offsets settle near zero before the entrance. In attempts that reached the seated view, the pre-insertion stage ended with a mean centre error of 2.2--3.4 px horizontally and 0.8--1.0 px vertically and a size error of 0.1--0.4 px (Table~\ref{tab:conv}). At the handover to the seated stage the remaining distance was 10.7--12.6\,mm on average, while the arm was still moving, so it is not a final accuracy.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{fig_insertion_sequence.png}
+\caption{Wrist-camera frames from one power-connector attempt, cropped to the board. The detected marker is outlined in green and the goal in red. The plug is visible between the fingertips and approaches the socket. Frames are taken from the recorded video at fixed times, not at stage boundaries.}
+\label{fig:sequence}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{ins_power_marker_size.png}
+\caption{Marker side length in the image against time for one power-connector attempt, with the goal side length and stage changes (dashed vertical lines).}
+\label{fig:size}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{ins_power_offset.png}
+\caption{Camera-frame offset to the goal against time for the same attempt, with stage changes (dashed). The jump at the first stage change is the change of goal from pre-insertion to entrance.}
+\label{fig:offset}
+\end{figure}
+
+
+
+\begin{figure*}[!tb]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.21\textheight,keepaspectratio]{fig_ins_distance_to_goal.png}
+\caption{Distance to the current goal against time for all 25 attempts, by cable (dashed: seated view not reached). The distance first falls to the pre-insertion goal, jumps when the goal changes to the entrance view, and then falls through the entrance and seated stages.}
+\label{fig:togo}
+\end{figure*}
+
+\subsection{Insertion Performance}
+
+The final configuration produced 25 insertion attempts (audio 8, USB-A 7, power 10), all first attempts started by the task executive after a grasp. The configuration had an 8\,mm waypoint tolerance, the board-motion check off, a 40 px audio entrance offset, and the USB-A goal corrected for the tip's lateral and vertical position only. Earlier runs with other parameters are excluded. The parameters were tuned on the same board. A run \emph{reached} the seated view if (\ref{eq:verdict}) held. Table~\ref{tab:ins} and Fig.~\ref{fig:depth} show the outcomes.
+
+\begin{table}[!htbp]
+\caption{Seated view reached in the final configuration (6 Dec 2026).}
+\label{tab:ins}
+\centering
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Cable & Attempts & Reached (rate) & 95\% Wilson interval\\
+\midrule
+Audio & 8 & 7 (87.5\%) & 52.9--97.8\%\\
+USB-A & 7 & 6 (85.7\%) & 48.7--97.4\%\\
+Power & 10 & 8 (80.0\%) & 49.0--94.3\%\\
+All & 25 & 21 (84.0\%) & 65.3--93.6\%\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.36\textheight,keepaspectratio]{fig_insertion_depth_error.png}
+\caption{Marker-size error at the end of each of the 25 attempts, in chronological order, by cable. The shaded band is the reached criterion. Crosses are attempts without a size measurement (one marker lost, one stopped before servoing).}
+\label{fig:depth}
+\end{figure}
+
+There were four failures. In one audio attempt the marker disappeared at 103.3 px against a goal of 104.0 px, so the servo counted the stage as arrived while the final measurement found no marker (a disagreement between two rules). In two power attempts the seated stage gave up after six small corrections without arriving, with the marker 3.0 and 4.5 px smaller than the taught size (about 4 and 6\,mm short in depth), and not on a contact stop. In one USB-A attempt no straight Cartesian path existed from home, a motion-planning failure before servoing. There were no retries.
+
+\begin{table*}[!tb]
+\caption{Convergence in attempts that reached the seated view (means).}
+\label{tab:conv}
+\centering
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Quantity & Audio (7) & USB-A (6) & Power (8)\\
+\midrule
+End of pre-insertion, centre error (px, $u$/$v$) & 2.2/0.8 & 3.4/0.8 & 2.6/1.0\\
+End of pre-insertion, size error (px) & 0.4 & 0.1 & 0.3\\
+Entrance handover, distance left (mm) & 10.7 & 12.1 & 12.6\\
+End of seated stage, size error (px) & 0.50 & 0.77 & 0.56\\
+End of seated stage, depth error (mm) & 0.6 & 1.0 & 0.8\\
+Centre error to taught seated centre (mm, h/v) & 5.3/2.7 & 0.9/0.7 & 2.0/8.0\\
+Time at end of seated stage (s) & 19.7 & 23.9 & 18.3\\
+Run duration with release and retreat (s) & $24.6\pm3.9$ & $29.2\pm3.8$ & $24.0\pm3.6$\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\subsection{End-to-End Task Performance}
+
+Each of the 25 attempts follows a localization, grasp, and transfer, so the end-to-end yield of the final configuration is the one in Table~\ref{tab:ins}: 21 of 25 reached the seated view (Table~\ref{tab:ins}). The 25 attempts start at 17:56 on 6 December, earlier than the 16 late grasps (from 19:00), so the two records overlap but are not the same set; every insertion followed a grasp that the system reported as held. At the final arm speeds, ten runs with all three cables took 273--445\,s from start to end of the run (median 313\,s), counting any failed cable and any retry; two of the ten had all three cables completed (282 and 338\,s). The time is wall-clock from the run record and includes operator pauses.
+
+\subsection{Connector-Specific Results}
+
+Figure~\ref{fig:dur} shows the duration of each attempt.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\columnwidth,height=0.36\textheight,keepaspectratio]{fig_ins_duration.png}
+\caption{Recorded duration of each insertion attempt, including release and retreat, by cable.}
+\label{fig:dur}
+\end{figure}
+
+By cable, the seated view was reached in 7 of 8 audio, 6 of 7 USB-A, and 8 of 10 power attempts (Table~\ref{tab:ins}). The intervals overlap, so the connectors are not ranked. Both power failures were in depth, and the audio failure was a lost marker. For audio, the lateral error against the taught seated centre was up to 6.4\,mm horizontally, and for power up to 11.3\,mm vertically. These do not enter the verdict and reflect in part how the plug sits in the fingers.
+
+\section{Discussion and Limitations}
+\label{sec:disc}
+
+\textbf{Strengths.} The system runs the full chain for three connectors on the arm with one camera and no force sensor. The marker defines the goal, so hand--eye errors of several millimetres that would otherwise enter a metric target are absorbed in free space by the closed loop. Averaging opposite close views reduces a view-dependent bias that is larger than the grasp tolerance.
+
+\textbf{Main limitation: marker-size criterion.} The system decides seating from the marker size, and a human operator confirms it by eye. An earlier USB-A configuration reported \emph{reached} for a plug that was visibly not seated, so the automatic criterion alone can be wrong. There is no electrical or force sensor that confirms contact. In the 16 grasps of the final configuration no grasp failed, so the four failed insertions (Section~\ref{sec:results}) point to the servo stage and not to grasping. The failures were two power attempts that stopped 4--6\,mm short in depth, one audio attempt that lost the marker, and one USB-A attempt with no straight path from home. Better depth control near the board and a better estimate of the plug position in the gripper are the first improvements.
+
+\textbf{Other limitations.}
+\begin{enumerate}
+\item \emph{Translation only.} Plug tilt and roll are neither measured nor corrected, and the board normal is calibrated once.
+\item \emph{Depth is a coarse cue.} One pixel of marker size is 1.3--1.4\,mm near the board, and the marker is assumed fronto-parallel.
+\item \emph{Grasp sensitivity.} Plug protrusion changes the depth at which the plug meets the socket. Applying the tip-based depth correction to USB-A shifted the seated goal about 12\,mm short (computed from logged marker sizes, not measured on the plug) and produced a false \emph{reached}; the component was therefore removed. The lateral fingertip estimate for audio and power sometimes found no fingertips and was then not applied.
+\item \emph{Taught references.} The method depends on taught views and a person's judgement of seating, and the audio entrance offset was hand-tuned.
+\item \emph{Ambiguous contact tests.} Seating, a jam, and a plug resting on the rim look the same in tool motion. No lateral search follows a stop.
+\item \emph{Hand--eye and view bias.} The held-out error is 4.9--8.3\,mm and tilted views disagree by 15--21\,mm. Averaging cancels only the part of the error that is opposite in the two views, and its cause is unresolved.
+\item \emph{Colour dependence.} Colour ranges depend on lighting and on the camera's colour processing. A white-balance change once moved all colours out of range, and the blue connector can be mistaken for green without the blob decision. Fragments of the coloured region corrupt size and opening in about 14\% of executed plans (9 of 65, by a size criterion chosen here).
+\item \emph{Fixed jaw direction.} A rotated connector is not handled, and neighbouring connectors are not modelled as obstacles.
+\item \emph{No check that the plug is held} between grasp and servo; an empty gripper has been observed to report the seated view reached.
+\item \emph{Statistics.} 25 attempts from one day, after tuning on one board, three cables, with a supervisor. No confidence beyond the intervals shown is claimed.
+\end{enumerate}
+
+\textbf{Future work.} Not implemented: an independent seating sensor; a jaw-width check against the expected connector width as an independent hold check; normalizing images by the white panel before colour classification (on one pair of saved frames it reduced the hue difference of the green sticker between two camera states from 26 to 6 units, and was not tested further); rejecting views with undersized rectangles before averaging; and rotation control with a search after a stop.
+
+\section{Conclusion}
+
+We presented a vision-guided system that grasps a colour-coded connector, carries it to a socket board, and servos it to a taught seated view with a wrist camera and no force sensor. The grasp stage averages close-view estimates to cancel view-dependent bias, and the insertion stage is a translation-only marker servo with taught references, compensation for the plug's offset in the gripper, and force-free contact tests. On the physical arm, 21 of 25 insertion attempts ended at the taught seated view (84.0\%, Wilson interval 65.3--93.6\%), and the full chain of localization, grasp, transfer, servoing, and release ran for all three connectors.
+
+
+\section*{Acknowledgment}
+
+We would like to thank our Professor, Berk Calli and teaching
+assistant Venkatesh Mullur for their guidance,
+technical support, and constructive feedback throughout this project.
+We also acknowledge the Robotics Engineering Department for providing
+access to the Kinova Gen3 Lite manipulator, laboratory facilities, and
+equipment necessary for the development and experimental validation
+of our system. Finally, we appreciate the collective effort,
+collaboration, and dedication of all team members throughout the
+design, implementation, testing, and documentation of this project.
+
+\appendices
+
+\section{Additional Examples per Connector}
+
+Figure~\ref{fig:appins} shows four wrist-camera frames from one insertion attempt per connector that reached the seated view. These are single examples that were not selected by any quality measure other than reaching the seated view, and they do not show whether the plug is seated.
+
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth,height=0.23\textheight,keepaspectratio]{fig_app_insertion_per_cable.png}
+\caption{Insertion of each connector (rows: audio, USB-A, power), wrist-camera frames at four moments of one attempt, cropped to the board. The detected marker is outlined in green and the goal in red. Frames are taken at fixed fractions of each recorded video, not at stage boundaries.}
+\label{fig:appins}
+\end{figure}
+
+\balance
+\begin{thebibliography}{99}
+\bibitem{song2015usb} H.-C. Song, M.-C. Kim, and J.-B. Song, ``USB assembly strategy based on visual servoing and impedance control,'' in \emph{Proc. 12th Int. Conf. Ubiquitous Robots and Ambient Intelligence (URAI)}, 2015, pp. 114--117, doi: 10.1109/URAI.2015.7358873.
+\bibitem{cirillo2021wire} P. Cirillo, G. Laudante, and S. Pirozzi, ``Vision-based robotic solution for wire insertion with an assigned label orientation,'' \emph{IEEE Access}, vol. 9, pp. 102278--102289, 2021, doi: 10.1109/ACCESS.2021.3098472.
+\bibitem{zhang2023sixd} K. Zhang, C. Wang, H. Chen, J. Pan, M. Y. Wang, and W. Zhang, ``Vision-based six-dimensional peg-in-hole for practical connector insertion,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2023, pp. 1771--1777, doi: 10.1109/ICRA48891.2023.10161116.
+\bibitem{triyonoputro2019quickly} J. C. Triyonoputro, W. Wan, and K. Harada, ``Quickly inserting pegs into uncertain holes using multi-view images and deep network trained on synthetic data,'' in \emph{Proc. IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)}, 2019, pp. 5792--5799, doi: 10.1109/IROS40897.2019.8968072.
+\bibitem{haugaard2020fast} R. L. Haugaard, J. Langaa, C. Sloth, and A. G. Buch, ``Fast robust peg-in-hole insertion with continuous visual servoing,'' in \emph{Proc. Conf. Robot Learning (CoRL 2020)}, \emph{Proc. Mach. Learn. Res.}, vol. 155, pp. 1696--1705, 2021.
+\bibitem{spector2021insertionnet} O. Spector and D. Di Castro, ``InsertionNet: A scalable solution for insertion,'' \emph{IEEE Robot. Autom. Lett.}, vol. 6, no. 3, pp. 5509--5516, 2021, doi: 10.1109/LRA.2021.3076971.
+\bibitem{hutchinson1996tutorial} S. Hutchinson, G. D. Hager, and P. I. Corke, ``A tutorial on visual servo control,'' \emph{IEEE Trans. Robot. Autom.}, vol. 12, no. 5, pp. 651--670, 1996, doi: 10.1109/70.538972.
+\bibitem{chaumette2006vs1} F. Chaumette and S. Hutchinson, ``Visual servo control, Part I: Basic approaches,'' \emph{IEEE Robot. Autom. Mag.}, vol. 13, no. 4, pp. 82--90, 2006.
+\bibitem{chaumette2007vs2} F. Chaumette and S. Hutchinson, ``Visual servo control, Part II: Advanced approaches,'' \emph{IEEE Robot. Autom. Mag.}, vol. 14, no. 1, pp. 109--118, 2007.
+\bibitem{garridojurado2014aruco} S. Garrido-Jurado \emph{et al.}, ``Automatic generation and detection of highly reliable fiducial markers under occlusion,'' \emph{Pattern Recognit.}, vol. 47, no. 6, pp. 2280--2292, 2014.
+\bibitem{tsai1989hand} R. Y. Tsai and R. K. Lenz, ``A new technique for fully autonomous and efficient 3D robotics hand/eye calibration,'' \emph{IEEE Trans. Robot. Autom.}, vol. 5, no. 3, pp. 345--358, 1989.
+\bibitem{fischler1981ransac} M. A. Fischler and R. C. Bolles, ``Random sample consensus: A paradigm for model fitting with applications to image analysis and automated cartography,'' \emph{Commun. ACM}, vol. 24, no. 6, pp. 381--395, 1981.
+\bibitem{ester1996dbscan} M. Ester, H.-P. Kriegel, J. Sander, and X. Xu, ``A density-based algorithm for discovering clusters in large spatial databases with noise,'' in \emph{Proc. 2nd Int. Conf. Knowledge Discovery and Data Mining (KDD)}, 1996, pp. 226--231.
+\bibitem{kimble2020nist} K. Kimble, K. Van Wyk, J. Falco, E. Messina, Y. Sun, M. Shibata, W. Uemura, and Y. Yokokohji, ``Benchmarking protocols for evaluating small parts robotic assembly systems,'' \emph{IEEE Robot. Autom. Lett.}, vol. 5, no. 2, pp. 883--889, 2020, doi: 10.1109/LRA.2020.2965869.
+\bibitem{wilson1927} E. B. Wilson, ``Probable inference, the law of succession, and statistical inference,'' \emph{J. Amer. Statist. Assoc.}, vol. 22, no. 158, pp. 209--212, 1927.
+\end{thebibliography}
+
+\end{document}

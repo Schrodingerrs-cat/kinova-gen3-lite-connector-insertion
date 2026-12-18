@@ -1,0 +1,7 @@
+{
+  "outcome": "STOPPED",
+  "message": "marker 12 lost: frames arrive but marker 12 is not in them (seen ids: [])",
+  "duration_s": 3.6,
+  "observations": 56,
+  "final_distance_to_go_mm": 43.5
+}

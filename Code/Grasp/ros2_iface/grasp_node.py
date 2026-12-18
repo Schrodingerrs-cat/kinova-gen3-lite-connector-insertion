@@ -86,7 +86,7 @@ class GraspNode(Node):
         super().__init__("grasp_node")
         for name, default in (("config", str(ROOT / "config" / "grasp.yaml")), ("dry_run", True),
                               ("max_candidates", 4), ("allow_grasp", False), ("grasp_mode", "head"),
-                              ("max_plan_age_s", 60.0), ("view_height_m", 0.18), ("connector", "")):
+                              ("max_plan_age_s", 60.0), ("view_height_m", 0.18), ("connector", ""), ("reuse_scan", "false")):
             self.declare_parameter(name, default)
         # candidate_search: "config" (use color_marker.candidate_search) | on | off; ROS reads on/off as booleans, so the parameter must accept both types
         self.declare_parameter("candidate_search", "config", ParameterDescriptor(dynamic_typing=True))
@@ -121,9 +121,9 @@ class GraspNode(Node):
         self.lock = threading.Lock()
         self.get_logger().info("grasp_node ready (dry_run=%s)" % self.get_parameter("dry_run").value)
 
-    def _marker_g(self):
-        """color_marker settings with the colour (and head extras) of the cable named by param connector, when it is in cables.yaml; else the global colour."""
-        name, g = self.get_parameter("connector").value, self.cfg["color_marker"]
+    def _marker_g(self, name=None):
+        """color_marker settings with the colour (and head extras) of the cable `name` (default: param connector), when it is in cables.yaml; else the global colour."""
+        name, g = name or self.get_parameter("connector").value, self.cfg["color_marker"]
         if name not in cables.names():
             return g
         cable = cables.load(name)[1]
@@ -257,16 +257,23 @@ class GraspNode(Node):
         self.arm.go_joints(self.home_q)  # back to the start pose
         if len(views) < 2:
             raise RuntimeError("fewer than 2 views captured, skipped %s" % skipped)
-        clouds, markers = [], []
+        name = self.get_parameter("connector").value
+        names = cables.names() if name in cables.names() else [name]   # one scan gives the marker cloud of every cable colour
+        clouds, per = [], {n: [] for n in names}
         for k in views:
             v = np.load(out / ("view_%02d.npz" % k))
             clouds.append(view_cloud(v["depth"], v["K"], v["T_BC"], self.cfg["cloud"]))
-            markers.append(marker_points(v["depth"], v["color"], v["K"], v["T_BC"], self._marker_g()))
+            for n in names:
+                per[n].append(marker_points(v["depth"], v["color"], v["K"], v["T_BC"], self._marker_g(n)))
+        markers = per[name]
         if not any(len(m) for m in markers):
-            name = self.get_parameter("connector").value
             raise RuntimeError("no %s marker pixels with depth in any of the %d scan views: is the %s cable (with its sticker) in the crib?" % (cables.load(name)[1]["colour"] if name in cables.names() else "colour", len(views), name))
         fused, info = fuse_clouds(clouds, voxel_m=self.cfg["cloud"]["voxel_m"], use_icp=self.cfg["scan"].get("icp", False))
-        marker = merge_views(markers, info, self.cfg["color_marker"]["voxel_m"])  # same ICP corrections as the full cloud
+        merged = {n: merge_views(m, info, self.cfg["color_marker"]["voxel_m"]) for n, m in per.items() if any(len(x) for x in m)}   # same ICP corrections as the full cloud
+        for n in merged:
+            if n in cables.names():
+                np.save(out / ("marker_%s.npy" % n), merged[n].astype(np.float32))
+        marker = merged[name]
         np.save(out / "fused_cloud.npy", fused.astype(np.float32))
         np.save(out / "marker_cloud.npy", marker.astype(np.float32))
         self.scan_dir, self.marker_pts = out, marker
@@ -303,17 +310,20 @@ class GraspNode(Node):
     def color_target(self):
         """Coarse stage on the merged colour scan: table RANSAC, above-table clusters, marker clusters. Sets the view target."""
         d = self.scan_dir or sorted((WORK / "scans").glob("*/marker_cloud.npy"))[-1].parent
-        P, G = np.load(d / "fused_cloud.npy").astype(float), np.load(d / "marker_cloud.npy").astype(float)
-        if self.get_parameter("connector").value in cables.names():   # the cables sit on the crib: same-coloured things elsewhere (the dark ArUco tag, a pink object on the table) are ignored
+        name = self.get_parameter("connector").value
+        mk = d / ("marker_%s.npy" % name) if name in cables.names() else d / "marker_cloud.npy"
+        if not mk.exists():
+            raise RuntimeError("the scan %s has no %s marker pixels: is the %s cable in the crib?" % (d.name, name, name))
+        P, G = np.load(d / "fused_cloud.npy").astype(float), np.load(mk).astype(float)
+        if name in cables.names():   # the cables sit on the crib: same-coloured things elsewhere (the dark ArUco tag, a pink object on the table) are ignored
             x0, x1, y0, y1 = np.array(cables.load()[0]["search"]["region_mm"]) / 1000
             G = G[(G[:, 0] > x0) & (G[:, 0] < x1) & (G[:, 1] > y0) & (G[:, 1] < y1)]
         r = analyze_scan(P, G, dict(self.cfg, color_marker=self._marker_g()))   # the cable's own max size (power: the whole boot)
         if r["frame"] is None:
             raise RuntimeError("no sticker-sized colour marker above the table in the merged scan %s (marker clusters: %s points; larger than marker_max_extent_m are ignored)" % (d.name, [len(c) for c in r["marker_clusters"]]))
         f = r["frame"]
-        name = self.get_parameter("connector").value
         if name in cables.names():   # the colour flow of cables.yaml: one readable scan picture (the plan gets its own pictures, see _cloud_plan)
-            scan_cloud(d / "plots" / "cloud.png", P, G, r["marker_clusters"][0] if r["n_sticker_sized"] else None, f["centroid"], cables.load()[0]["search"]["region_mm"], name, cables.load(name)[1]["colour"])
+            scan_cloud(d / "plots" / ("cloud_%s.png" % name), P, G, r["marker_clusters"][0] if r["n_sticker_sized"] else None, f["centroid"], cables.load()[0]["search"]["region_mm"], name, cables.load(name)[1]["colour"])
         else:
             report_color_target(d / "plots", P, r)
         (d / "color_analysis.json").write_text(json.dumps(dict(
@@ -346,15 +356,22 @@ class GraspNode(Node):
         self.home_T, self.home_q = self._tool_pose(stamp), self.arm.q_deg()
         if dry:
             return "DRY RUN, nothing moved: a real run scans, takes the sticker cluster of the cable's colour as its location and moves over it for %d views" % len(vc["list"])
-        self.scan()
-        self.color_target()
+        reuse = self.get_parameter("reuse_scan").value == "true" and self.scan_dir is not None   # the pipeline allows it from the 2nd cable of a sequence on
+        if reuse:
+            try:
+                self.color_target()
+            except RuntimeError:   # the sticker is not in the saved scan: scan again
+                reuse = False
+        if not reuse:
+            self.scan()
+            self.color_target()
         tgt = np.asarray(self.target, float)
         specs = [[(e["az_deg"], vc["distance_m"] * s, e["tilt_deg"] * t) for s, t in ((1, 1), (1, 0.7), (1.2, 1), (1.2, 0.7))] for e in vc["list"]]
         plans = self._view_plans(tgt, specs, vc["tip_clear_mm"])
         out = self._capture_views(plans, vc, "color")
         (out / "target.json").write_text(json.dumps(dict(connector=self.get_parameter("connector").value, sticker_m=tgt.tolist())))
         self.color_dir = out
-        return "cable at %s mm from the point cloud; %d views over it, frames in %s" % (np.round(tgt[:2] * 1000), len(plans), out.name)
+        return "cable at %s mm from the point cloud (%s); %d views over it, frames in %s" % (np.round(tgt[:2] * 1000), "scan %s reused" % self.scan_dir.name if reuse else "new scan", len(plans), out.name)
 
     def color_grasp(self):
         """HEAD MODE step 2, coloured pixels only: the first close view that sees the sticker goes through cloud mode's plan (sticker rectangle -> pads across its short side, depth below its top)."""

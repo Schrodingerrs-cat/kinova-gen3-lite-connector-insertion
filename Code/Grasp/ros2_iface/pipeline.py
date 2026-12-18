@@ -2,6 +2,7 @@
 so the sequencing is unit-tested with fakes (tests/test_pipeline.py). run_pipeline.py wires the real ROS objects.
 
 One cable:   home check -> gripper open -> colour scan (7-pose scan -> the cable's colour cluster -> 3 close views) -> grasp plan -> [execute].
+From the 2nd cable of a sequence on the 7-pose scan is not repeated: its colour clouds hold every cable (one per colour), only the 3 close views are taken.
 The other modes (cad, strip, model, cloud) were archived on 2026-12-03 (archive/modes_20261203/); the full snapshot before that is archive/snapshot_before_archiving_modes_20261203.tar.gz.
 Several cables (--connector A B ...): each cable gets its own sub-folder; between two cables that was picked up the operator is asked (pause),
 the gripper is opened at once (release) or the run stops (stop). A cable that was NOT picked up (perception failure) does not block the next one;
@@ -82,7 +83,7 @@ def newest(work, pattern, known=frozenset()):
     return max(found, key=lambda p: p.stat().st_mtime) if found else None
 
 
-def collect(run_dir, work, code_root, opts, known):
+def collect(run_dir, work, code_root, opts, known, reuse=False):
     """Copy this run's scan / cad views / plan / plots / config / node log into the run folder. Files that existed before the run are never collected."""
     plan = newest(work, "runs/2*/plan.json", known)
     scan = newest(work, "scans/*/marker_cloud.npy", known)
@@ -93,7 +94,7 @@ def collect(run_dir, work, code_root, opts, known):
         shutil.copytree(scan.parent, run_dir / "scan" / scan.parent.name, dirs_exist_ok=True)
         for p in (scan.parent / "plots").glob("*.png"):
             shutil.copy(p, run_dir / "plots" / ("scan_" + p.name))
-    elif opts.skip_scan:
+    elif opts.skip_scan or reuse:
         last = newest(work, "scans/*/marker_cloud.npy")
         if last is not None:
             (run_dir / "scan_used.txt").write_text(str(last.parent) + "\n")
@@ -150,14 +151,21 @@ class Pipeline:
         if not call("open_gripper", 60):
             raise RuntimeError("could not open the gripper")
 
-    def _perceive(self, call, snap):
+    def _perceive(self, call, snap, metrics, reuse):
         scan, fit = TWO_STAGE[self.opts.mode]
+        if not call(scan, 300):
+            raise RuntimeError(scan + " failed")
+        snap("03_close_view")
+        if call(fit, 300) or not (reuse and "no close view" in metrics["stages"][fit]["message"]):
+            return metrics["stages"][fit]["ok"]
+        self.io.set_node_params(reuse_scan="false")   # the saved scan led the close views to the wrong place (cable moved?): scan again once
         if not call(scan, 300):
             raise RuntimeError(scan + " failed")
         snap("03_close_view")
         return call(fit, 300)
 
-    def run_one(self, run_dir, name):
+    def run_one(self, run_dir, name, reuse=False):
+        """reuse: the scan of an earlier cable of this sequence gives the coarse location (only the 3 close views are taken)."""
         for sub in ("screenshots", "videos", "plots"):
             (run_dir / sub).mkdir(parents=True, exist_ok=True)
         t0, known = self.clock(), snapshot(self.work)
@@ -168,9 +176,9 @@ class Pipeline:
         recorder = self.io.start_recorder(run_dir)
         try:
             snap("00_start")
-            self.io.set_node_params(connector=name or "")
+            self.io.set_node_params(connector=name or "", reuse_scan="true" if reuse else "false")
             self._preflight(call)
-            planned = self._perceive(call, snap)
+            planned = self._perceive(call, snap, metrics, reuse)
             snap("04_after_grasp_plan")
             if not planned:
                 metrics["outcome"] = "STOPPED_BEFORE_GRASP: " + metrics["stages"][TWO_STAGE[self.opts.mode][1]]["message"]
@@ -190,7 +198,7 @@ class Pipeline:
             snap("99_end")
             metrics["seconds_total"] = round(self.clock() - t0, 1)
             recorder.stop()
-            collect(run_dir, self.work, self.code_root, self.opts, known)
+            collect(run_dir, self.work, self.code_root, self.opts, known, reuse)
             (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=1))
             self._log(run_dir, t0, "outcome: " + metrics["outcome"])
         res.outcome = metrics["outcome"]
@@ -213,7 +221,7 @@ class Pipeline:
         multi = len(names) > 1
         self.opts.run_dir.mkdir(parents=True, exist_ok=True)
         for i, name in enumerate(names):
-            res = self.run_one(self.opts.run_dir / ("%02d_%s" % (i + 1, name)) if multi else self.opts.run_dir, name)
+            res = self.run_one(self.opts.run_dir / ("%02d_%s" % (i + 1, name)) if multi else self.opts.run_dir, name, reuse=i > 0)
             self.results.append(res)
             if res.stop:
                 break

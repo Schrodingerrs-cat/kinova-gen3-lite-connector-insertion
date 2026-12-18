@@ -1,0 +1,7 @@
+[   1.7 s] home -> OK: at home (was 0 deg away)
+[   2.9 s] open_gripper -> OK: gripper already open (-0.003 rad)
+[  48.4 s] color_scan -> OK: cable at [252. -36.] mm from the point cloud (new scan); 3 views over it, frames in 20261210_113024
+[  51.0 s] color_grasp -> OK: cloud mode (search ON, faces larger, extents from sticker): sticker 36.4 x 21.7 mm; 5 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 36.4 mm wide, TCP (249.2, -39.7, -7.0) mm, jaw (-0.05, 1.00), opening 45.7 mm (run 20261210_113036) | crib top -12.0 mm (nominal, measured -17.6 mm) | centre = mean of 2 views (this view's own centre moved 5.2 mm)
+[  51.2 s] allow_grasp -> OK: grasp motion ENABLED (needs dry_run:=false too)
+[  61.7 s] execute -> OK: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.253 m
+[  61.8 s] outcome: GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.253 m

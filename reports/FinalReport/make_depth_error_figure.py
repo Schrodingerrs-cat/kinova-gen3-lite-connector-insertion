@@ -27,4 +27,4 @@ ax.legend(handles=[Line2D([], [], marker=m, color=c, ls="", label=w) for w, (c, 
           loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=9, ncol=4, frameon=False)
 ax.text(0.5, 2.75, "reached criterion: |error| $\\leq$ 2.5 px", fontsize=9)
 fig.tight_layout()
-fig.savefig("figures/fig_insertion_depth_error.png", dpi=200)
+fig.savefig("images/fig_insertion_depth_error.png", dpi=200)

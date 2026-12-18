@@ -1,0 +1,15 @@
+[10:37:05] next cable: power (random, not finished: ['power', 'aux', 'usb_a'])
+[10:38:14] power pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.252 m
+[10:39:01] power insert #1 -> FAILED(released) NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([1.2, -9.4], -4.3); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried
+[10:39:07] recover (empty gripper) -> OK
+[10:39:07] next cable: aux (random, not finished: ['aux', 'usb_a'])
+[10:39:43] aux pick #1 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.152 m, table 0.250 m
+[10:40:41] aux insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-31.2, -1.1], -0.7); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)
+[10:40:41] aux: DONE
+[10:40:41] next cable: usb_a (random, not finished: ['usb_a'])
+[10:42:41] usb_a pick #1 -> FAILED(transient) ERROR: TimeoutError: /grasp/home took longer than 120 s
+[10:42:42] recover (empty gripper) -> OK
+[10:43:45] usb_a pick #2 -> OK GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.110 m, table 0.249 m
+[10:44:30] usb_a insert #1 -> OK REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([2.3, -4.0], 0.7); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)
+[10:44:30] usb_a: DONE
+[10:44:30] run INCOMPLETE: {'power': 'failed', 'aux': 'done', 'usb_a': 'done'}

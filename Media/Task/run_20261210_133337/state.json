@@ -1,0 +1,100 @@
+{
+ "created": "2026-12-10T13:33:38",
+ "wires": {
+  "power": {
+   "status": "failed",
+   "phase": "insert",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.109 m, table 0.255 m",
+     "seconds": 61.4
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "released",
+     "detail": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([6.8, -15.3], -8.3); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried",
+     "seconds": 41.2
+    }
+   ],
+   "resumes": 0,
+   "misses": 0,
+   "reason": "NOT_AT_SEATED_VIEW marker minus seated reference (centre px, side px): ([6.8, -15.3], -8.3); no seating sensor, not a verified insertion [power -> power]: IBVS already released the plug, not retried"
+  },
+  "aux": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 1
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: NOT confirmed by either check (finger check: no, wrist camera: no); fingers stopped at ~0.4 mm; camera depth between the tips 0.212 m, table 0.253 m",
+     "seconds": 33.5
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([-24.6, 7.4], -0.2); no seating sensor, not a verified insertion [aux -> aux] (no seating sensor: not verified)",
+     "seconds": 46.4
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  },
+  "usb_a": {
+   "status": "done",
+   "phase": "done",
+   "attempts": {
+    "pick": 1,
+    "insert": 2
+   },
+   "history": [
+    {
+     "phase": "pick",
+     "attempt": 1,
+     "ok": true,
+     "kind": "",
+     "detail": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.108 m, table 0.256 m",
+     "seconds": 32.3
+    },
+    {
+     "phase": "insert",
+     "attempt": 1,
+     "ok": false,
+     "kind": "perception",
+     "detail": "STOPPED marker 12 lost: frames arrive but marker 12 is not in them (seen ids: []) [usb_a -> usb]",
+     "seconds": 43.2
+    },
+    {
+     "phase": "insert",
+     "attempt": 2,
+     "ok": true,
+     "kind": "",
+     "detail": "REACHED_SEATED_VIEW marker minus seated reference (centre px, side px): ([4.7, -2.0], -2.3); no seating sensor, not a verified insertion [usb_a -> usb] (no seating sensor: not verified)",
+     "seconds": 52.5
+    }
+   ],
+   "resumes": 0,
+   "misses": 0
+  }
+ },
+ "status": "INCOMPLETE",
+ "updated": "2026-12-10T13:38:57"
+}

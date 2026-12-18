@@ -83,7 +83,7 @@ def test_arguments_are_validated():
 def test_single_cable_perception_only_runs_the_stages_in_order_and_collects_only_new_files(tmp_path):
     pipe, io = make(tmp_path, connectors=("aux",))
     (res,) = pipe.run()
-    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp"] and io.params == [dict(connector="aux")]
+    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp"] and io.params == [dict(connector="aux", reuse_scan="false")]
     assert res.outcome.startswith("PERCEPTION_ONLY") and not res.picked and not res.stop
     run = tmp_path / "run"
     assert (run / "metrics.json").exists() and (run / "config_cables.yaml").exists() and (run / "grasp_node.log").exists()
@@ -108,7 +108,7 @@ def test_two_cables_with_a_pause_between_them(tmp_path):
     assert [r.name for r in res] == ["usb_a", "aux"] and all(r.picked for r in res)
     assert io.log == ["home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute", "open_gripper", "home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute"]
     assert len(io.prompts) == 1 and "usb_a" in io.prompts[0] and "aux" in io.prompts[0]
-    assert io.params == [dict(connector="usb_a"), dict(connector="aux")]
+    assert io.params == [dict(connector="usb_a", reuse_scan="false"), dict(connector="aux", reuse_scan="true")]   # only the first cable scans
     run = tmp_path / "run"
     assert (run / "01_usb_a" / "metrics.json").exists() and (run / "02_aux" / "metrics.json").exists()
     summary = json.loads((run / "summary.json").read_text())
@@ -140,7 +140,7 @@ def test_head_mode_scans_for_the_cable_colour_then_grasps_and_collects_its_views
     pipe, io = make(tmp_path, connectors=("aux",), grasp=True,
                     side_effects={"color_scan": lambda i: (lambda d: (d.mkdir(parents=True, exist_ok=True), (d / "target.json").write_text("{}")))(i.work / "color" / "20261120_000000")})
     (res,) = pipe.run()
-    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute"] and io.params == [dict(connector="aux")] and res.picked
+    assert io.log == ["home", "open_gripper", "color_scan", "color_grasp", "allow_grasp", "execute"] and io.params == [dict(connector="aux", reuse_scan="false")] and res.picked
     run = tmp_path / "run"
     assert (run / "color_views" / "20261120_000000" / "target.json").exists() and (run / "config_cables.yaml").exists()
 
@@ -155,8 +155,16 @@ def test_an_exception_in_a_stage_is_recorded_and_the_recorder_is_stopped(tmp_pat
 def test_head_mode_sets_the_node_connector_and_the_archived_modes_are_refused(tmp_path):
     pipe, io = make(tmp_path, connectors=("usb_a",))
     pipe.run()
-    assert io.params == [dict(connector="usb_a")]
+    assert io.params == [dict(connector="usb_a", reuse_scan="false")]
     assert (tmp_path / "run" / "config_cables.yaml").exists()
     for mode in ("strip", "cad", "model", "cloud"):
         with pytest.raises(SystemExit):
             pl.parse_args(["r", "--mode", mode, "--connector", "usb_a", "aux"])
+
+
+def test_failed_close_views_after_a_reused_scan_scan_again_once(tmp_path):
+    pipe, io = make(tmp_path, connectors=("usb_a", "aux"), results={"color_grasp": [True, (False, "no close view gives a plan: x"), True]})
+    res = pipe.run()
+    assert [r.outcome[:10] for r in res] == ["PERCEPTION", "PERCEPTION"]
+    assert io.params[-2:] == [dict(connector="aux", reuse_scan="true"), dict(reuse_scan="false")]
+    assert io.log.count("color_scan") == 3 and io.log.count("color_grasp") == 3

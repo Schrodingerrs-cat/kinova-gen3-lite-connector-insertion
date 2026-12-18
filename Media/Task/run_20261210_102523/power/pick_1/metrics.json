@@ -1,0 +1,40 @@
+{
+ "started": "2026-12-10T10:25:24",
+ "grasp_requested": true,
+ "mode": "head",
+ "connector": "power",
+ "stages": {
+  "home": {
+   "ok": true,
+   "seconds": 5.8,
+   "message": "at home (was 199 deg away)"
+  },
+  "open_gripper": {
+   "ok": true,
+   "seconds": 2.4,
+   "message": "gripper was at 0.398 rad, opened to -0.001 rad"
+  },
+  "color_scan": {
+   "ok": true,
+   "seconds": 46.5,
+   "message": "cable at [253. -35.] mm from the point cloud (new scan); 3 views over it, frames in 20261210_102608"
+  },
+  "color_grasp": {
+   "ok": true,
+   "seconds": 3.0,
+   "message": "cloud mode (search ON, faces larger, extents from sticker): sticker 22.3 x 22.3 mm; 5 candidates; best: jaw along the short edge, yaw +0 deg, offset +0.0 mm, pads touch faces 22.3 mm wide, TCP (249.8, -37.7, -10.5) mm, jaw (-0.05, 1.00), opening 46.3 mm (run 20261210_102620) | crib top -15.5 mm (measured) | centre = mean of 3 views (this view's own centre moved 2.8 mm)"
+  },
+  "allow_grasp": {
+   "ok": true,
+   "seconds": 0.2,
+   "message": "grasp motion ENABLED (needs dry_run:=false too)"
+  },
+  "execute": {
+   "ok": true,
+   "seconds": 10.6,
+   "message": "held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.249 m"
+  }
+ },
+ "outcome": "GRASP_REPORTED_HELD: held (finger check: no, wrist camera: yes); fingers stopped at ~0.4 mm; camera depth between the tips 0.106 m, table 0.249 m",
+ "seconds_total": 69.7
+}
