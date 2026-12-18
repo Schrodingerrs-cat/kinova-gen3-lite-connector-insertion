@@ -65,6 +65,7 @@ Later integrated runs, logged under `Media/Task/run_20261210_*` (13 runs with at
 - **Second attempt:** every USB-A cycle that was retried reached the seated view (5 of 5), so USB-A ended seated in 7 of 9 cycles (one run was interrupted before its retry). The one power retry did not.
 - **Aux** reached the seated view on the first attempt in all 10 cycles.
 - **USB-A** lost the marker on the first attempt in 6 of 9 cycles. The retry from home reached the seated view in all 5 that were retried (one run was interrupted). One cycle ended short of the seated view.
+- **Human-checked seating:** the operator checked by eye that the cables were physically seated, in about 90% of cycles. This is an observation, not a logged measurement: no per-cycle record of it exists, and the seated-view counts above are the only logged outcome. It means the image-based check understates real insertion, most visibly for power (seated view in 2 of 11 cycles).
 - Counting rules: a valid attempt is one that ended with an outcome (seated view reached, not reached, or marker lost). A cycle with no servo outcome (`NO_METRICS`, 1 USB-A) is excluded. One USB-A grasp error was retried and held, and is counted as one failed grasp. Runs interrupted before any grasp (2) and one run folder without a state file are not counted. Power cycles interrupted after the grasp (2) count as held grasps but have no servo attempt.
 - Same caveats as above: attempt counts under a changing configuration, small trial counts, no seating sensor.
 
